@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مختبر تقييم نماذج اللغة والبرومبتات | LLM Prompt Evaluation Lab</title>
+<meta name="description" content="Evaluate LLM prompts and model outputs locally with real metrics: Exact Match, token F1, ROUGE, BLEU, Levenshtein, latency and cost estimates. By Programmer Mortada.">
+<style>
+:root{--bg:#070b1a;--glass:rgba(255,255,255,.06);--glass2:rgba(255,255,255,.1);--line:rgba(255,255,255,.14);--txt:#eef2ff;--mut:#a7b0d0;--a:#22d3ee;--b:#f472b6;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--vio:#a78bfa;--r:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;overflow-x:hidden}
+.orb{position:fixed;border-radius:50%;filter:blur(70px);opacity:.5;pointer-events:none;z-index:0;animation:drift 14s ease-in-out infinite alternate}
+.orb1{width:420px;height:420px;background:#0e7490;top:-140px;inset-inline-start:-100px}
+.orb2{width:380px;height:380px;background:#86198f;bottom:-160px;inset-inline-end:-80px;animation-delay:-6s}
+.orb3{width:260px;height:260px;background:#1d4ed8;top:42%;inset-inline-start:55%;opacity:.32;animation-delay:-3s}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(50px,36px) scale(1.12)}}
+.wrap{position:relative;z-index:1;max-width:1220px;margin:0 auto;padding:18px 14px 90px}
+header.top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:20px 22px;background:linear-gradient(135deg,rgba(34,211,238,.14),rgba(167,139,250,.12) 55%,rgba(244,114,182,.12));border:1px solid var(--line);border-radius:24px;backdrop-filter:blur(14px)}
+h1{margin:0;font-size:clamp(22px,4vw,36px);line-height:1.25;background:linear-gradient(90deg,#67e8f9,#c4b5fd,#f9a8d4);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mut);margin-top:6px;max-width:760px;line-height:1.7}
+.credit{font-weight:700;color:#fde68a}
+.btn{appearance:none;border:1px solid var(--line);background:var(--glass2);color:var(--txt);padding:9px 15px;border-radius:12px;cursor:pointer;font:inherit;font-weight:600;display:inline-flex;gap:8px;align-items:center;transition:transform .18s,background .18s,border-color .18s}
+.btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.32)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn.primary{background:linear-gradient(135deg,#0e7490,#6d28d9);border-color:transparent;color:#fff}
+.btn.primary:hover{background:linear-gradient(135deg,#155e75,#5b21b6)}
+.btn{min-height:40px}.btn.small{min-height:40px}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.skipLink{position:absolute;inset-inline-start:12px;top:-60px;z-index:99;background:#0e7490;color:#fff;padding:10px 16px;border-radius:10px;transition:top .2s}.skipLink:focus{top:12px}
+.btn.danger{background:rgba(251,113,133,.15);border-color:rgba(251,113,133,.4)}
+.btn.small{padding:6px 11px;font-size:13px;border-radius:10px}
+.btn svg{width:17px;height:17px;flex:none;transition:transform .25s}
+.btn:hover svg{transform:rotate(-8deg) scale(1.15)}
+section.card{margin-top:18px;padding:20px;background:var(--glass);border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(12px);animation:rise .5s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+h2{margin:0 0 6px;font-size:20px;display:flex;align-items:center;gap:10px}
+h2 .ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(34,211,238,.3),rgba(167,139,250,.3));flex:none}
+h2 .ic svg{width:19px;height:19px}
+section.card:hover h2 .ic svg{animation:wiggle .6s ease}
+@keyframes wiggle{0%,100%{transform:rotate(0)}30%{transform:rotate(-10deg) scale(1.12)}60%{transform:rotate(8deg)}}
+.hint{color:var(--mut);line-height:1.75;margin:4px 0 14px;font-size:14px}
+.banner{display:none;padding:12px 16px;border-radius:14px;margin-top:16px;background:rgba(251,191,36,.13);border:1px solid rgba(251,191,36,.45);color:#fde68a;line-height:1.7;font-weight:600}
+.banner.show{display:block;animation:rise .4s ease}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px}
+.kpi{background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.03));border:1px solid var(--line);border-radius:16px;padding:14px;transition:transform .2s,border-color .2s;position:relative;overflow:hidden}
+.kpi:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.35)}
+.kpi::after{content:"";position:absolute;inset-inline:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--a),var(--vio),var(--b));transform:scaleX(0);transition:transform .35s}
+[dir="ltr"] .kpi::after{transform-origin:left}[dir="rtl"] .kpi::after{transform-origin:right}
+.kpi:hover::after{transform:scaleX(1)}
+.kpi .lab{color:var(--mut);font-size:12.5px;font-weight:700;line-height:1.5;min-height:36px}
+.kpi .val{font-size:25px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .val .va{color:var(--a)}.kpi .val .vb{color:var(--b)}
+.kpi .note{color:var(--mut);font-size:12px;margin-top:3px;line-height:1.5}
+.charts{display:grid;grid-template-columns:1.25fr 1fr .8fr;gap:14px;margin-top:16px}
+@media(max-width:900px){.charts{grid-template-columns:1fr}}
+.chartBox{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:16px;padding:15px}
+.chartBox h3{margin:0 0 12px;font-size:14.5px;color:#dbe4ff}
+.legend{display:flex;gap:16px;font-size:12.5px;color:var(--mut);margin-bottom:10px;flex-wrap:wrap}
+.dot{display:inline-block;width:11px;height:11px;border-radius:4px;margin-inline-end:5px;vertical-align:-1px}
+.gbar{margin:11px 0}
+.gbar .glab{font-size:12.5px;color:var(--mut);font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between}
+.track{height:11px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;margin:3px 0}
+.fill{height:100%;border-radius:99px;width:0;transition:width .7s cubic-bezier(.22,1,.36,1)}
+.fill.fa{background:linear-gradient(90deg,#0e7490,var(--a))}
+.fill.fb{background:linear-gradient(90deg,#be185d,var(--b))}
+.caseBars{max-height:300px;overflow:auto;padding-inline-end:4px}
+.empty{color:var(--mut);text-align:center;padding:26px 12px;line-height:1.8;border:1px dashed var(--line);border-radius:14px}
+.donutWrap{display:flex;align-items:center;gap:16px;justify-content:center;flex-wrap:wrap}
+.donutWrap svg{width:138px;height:138px;transform:rotate(-90deg)}
+.donutWrap circle{fill:none;stroke-width:17;transition:stroke-dasharray .7s ease,stroke-dashoffset .7s ease}
+.donutLegend{font-size:13.5px;line-height:2}
+.toolbar{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+label.f{display:block;font-size:13px;font-weight:700;color:#dbe4ff;margin-bottom:6px}
+textarea,input[type=text],input[type=number],select{font-size:16px;width:100%;background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:10px 12px;font:inherit;line-height:1.6;transition:border-color .2s,box-shadow .2s}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--a);box-shadow:0 0 0 3px rgba(34,211,238,.22)}
+textarea{min-height:64px;resize:vertical}
+.caseCard{border:1px solid var(--line);border-radius:16px;padding:15px;margin-top:13px;background:rgba(0,0,0,.18);animation:rise .4s ease both}
+.caseHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.caseHead b{font-size:15px}
+.badge{display:inline-block;padding:3px 11px;border-radius:99px;font-size:12px;font-weight:800;border:1px solid var(--line)}
+.badge.A{color:#a5f3fc;background:rgba(34,211,238,.16);border-color:rgba(34,211,238,.5)}
+.badge.B{color:#fbcfe8;background:rgba(244,114,182,.16);border-color:rgba(244,114,182,.5)}
+.badge.tie{color:#e2e8f0;background:rgba(255,255,255,.1)}
+.badge.pass{color:#a7f3d0;background:rgba(52,211,153,.16);border-color:rgba(52,211,153,.55)}
+.badge.fail{color:#fecdd3;background:rgba(251,113,133,.16);border-color:rgba(251,113,133,.55)}
+.badge.incomplete,.badge.invalid{color:#fde68a;background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.55)}
+.latRow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.tableWrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:13.5px}
+th,td{padding:10px 11px;border-bottom:1px solid rgba(255,255,255,.08);text-align:start;vertical-align:top}
+th{background:rgba(255,255,255,.07);font-size:12.5px;color:#dbe4ff;white-space:nowrap}
+tr:hover td{background:rgba(255,255,255,.03)}
+td.num,th.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.detailRow td{background:rgba(0,0,0,.28);line-height:1.9;font-size:13px}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;word-break:break-word}
+textarea.mono,input.mono{font-size:16px}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px}
+.checkRow{display:flex;gap:9px;align-items:flex-start;line-height:1.7;font-size:14px;cursor:pointer}
+.checkRow input{width:19px;height:19px;margin-top:3px;accent-color:#7c3aed;flex:none}
+.gateGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:820px){.gateGrid{grid-template-columns:1fr}}
+.gate{border:1px solid var(--line);border-radius:16px;padding:16px;background:rgba(0,0,0,.2)}
+.gate h3{margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.gate ul{margin:8px 0 0;padding-inline-start:20px;line-height:1.9;color:var(--mut);font-size:13.5px}
+.gate li.ok{color:#a7f3d0}.gate li.no{color:#fecdd3}
+.out{background:rgba(0,0,0,.32);border:1px solid var(--line);border-radius:14px;padding:14px;white-space:pre-wrap;word-break:break-word;line-height:1.8;min-height:74px}
+.statLine{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:11px;color:var(--mut);font-size:13.5px;line-height:1.8;overflow-wrap:anywhere}
+.statLine b{color:var(--txt)}
+#log{max-height:210px;overflow:auto;font-size:13px;line-height:1.9;color:var(--mut)}
+#log div{border-bottom:1px solid rgba(255,255,255,.06);padding:4px 0}
+#log time{color:#93c5fd;font-variant-numeric:tabular-nums}
+footer{margin-top:20px;text-align:center;color:var(--mut);line-height:2;padding:20px;border:1px solid var(--line);border-radius:var(--r);background:var(--glass)}
+footer a{color:#67e8f9;text-decoration:none;font-weight:700}
+footer a:hover{text-decoration:underline}
+.doc{line-height:1.95;color:var(--mut);font-size:14px}
+.doc b{color:var(--txt)} .doc code{background:rgba(255,255,255,.09);padding:1px 7px;border-radius:7px;color:#fde68a;font-size:12.5px}
+/* Sabouna */
+#sabBtn{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));inset-inline-end:20px;width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.35);background:radial-gradient(circle at 32% 28%,#fca5a5,#ef4444 45%,#991b1b);cursor:pointer;z-index:60;box-shadow:0 12px 32px rgba(239,68,68,.45);transition:transform .2s;animation:bob 3.2s ease-in-out infinite}
+#sabBtn:hover{transform:scale(1.09)}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -6px}}
+#sabBtn .eye{position:absolute;top:22px;width:13px;height:16px;background:#fff;border-radius:50%;overflow:hidden}
+#sabBtn .eye.l{inset-inline-start:15px}#sabBtn .eye.r{inset-inline-end:15px}
+#sabBtn .pupil{position:absolute;top:5px;inset-inline-start:3.5px;width:6px;height:6px;background:#111827;border-radius:50%}
+#sabPanel{position:fixed;bottom:calc(96px + env(safe-area-inset-bottom,0px));inset-inline-end:20px;width:min(390px,calc(100vw - 32px));height:min(560px,calc(100dvh - 120px));max-height:calc(100dvh - 120px);display:flex;flex-direction:column;background:rgba(13,18,40,.96);border:1px solid var(--line);border-radius:20px;z-index:61;box-shadow:0 24px 60px rgba(0,0,0,.55);backdrop-filter:blur(16px);animation:rise .3s ease}
+#sabPanel[hidden]{display:none}
+.sabHead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sabHead b{font-size:16px}.sabHead span{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+#sabClose{background:none;border:none;color:var(--txt);font-size:17px;cursor:pointer;padding:6px;min-width:40px;min-height:40px}
+#sabMsgs{overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:9px;flex:1;min-height:0}
+.msg{max-width:88%;padding:10px 13px;border-radius:15px;line-height:1.75;font-size:14px;white-space:pre-wrap;word-break:break-word;animation:rise .3s ease}
+.msg.bot{background:rgba(255,255,255,.09);align-self:flex-start;border-start-start-radius:4px}
+.msg.me{background:linear-gradient(135deg,#0e7490,#6d28d9);color:#fff;align-self:flex-end;border-start-end-radius:4px}
+.msg.typing{color:var(--mut);font-style:italic}
+.quick{display:flex;flex-wrap:wrap;gap:7px;padding:0 14px 10px}
+.quick button{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--txt);border-radius:99px;padding:6px 12px;min-height:40px;cursor:pointer;font:inherit;font-size:12.5px;transition:transform .15s,background .15s}
+.quick button:hover{transform:translateY(-2px);background:rgba(255,255,255,.14)}
+.sabFoot{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.sabFoot input{flex:1}
+@media(max-width:560px){.orb{filter:blur(38px);opacity:.32}.kpis{grid-template-columns:repeat(2,1fr)}.latRow{grid-template-columns:1fr}header.top{padding:16px}section.card{padding:15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important;scroll-behavior:auto!important}.orb{display:none}}
+</style>
+</head>
+<body>
+<div class="orb orb1"></div><div class="orb orb2"></div><div class="orb orb3"></div>
+<a class="skipLink" href="#main" data-i18n="skipLink"></a>
+<div class="wrap">
+<header class="top">
+ <div>
+  <h1 data-i18n="title"></h1>
+  <div class="sub"><span data-i18n="subtitle"></span><br><span class="credit" data-i18n="credit"></span></div>
+ </div>
+ <button class="btn primary" id="langBtn" type="button" aria-label="Language / اللغة">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/></svg>
+  <span id="langBtnTxt">English</span>
+ </button>
+</header>
+
+<div class="banner" id="sampleBanner" role="status"></div>
+
+<main id="main">
+<section class="card" id="dashboard" aria-labelledby="h-dashboard">
+ <h2 id="h-dashboard"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#67e8f9" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span><span data-i18n="dashTitle"></span></h2>
+ <p class="hint" data-i18n="dashHint"></p>
+ <div class="kpis" id="kpis"></div>
+ <div class="charts">
+  <div class="chartBox"><h3 data-i18n="chartMetrics"></h3><div class="legend" id="legend1"></div><div id="metricChart"></div></div>
+  <div class="chartBox"><h3 data-i18n="chartCases"></h3><div class="legend" id="legend2"></div><div class="caseBars" id="caseChart"></div></div>
+  <div class="chartBox"><h3 data-i18n="chartWins"></h3><div id="donutBox"></div></div>
+ </div>
+</section>
+
+<section class="card" id="gate" aria-labelledby="h-gate">
+ <h2 id="h-gate"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#c4b5fd" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></span><span data-i18n="gateTitle"></span></h2>
+ <p class="hint" data-i18n="gateHint"></p>
+ <div class="settings">
+  <div><label class="f" for="thrF1" data-i18n="thrF1"></label><input type="text" id="thrF1" inputmode="decimal" min="0" max="1" step="0.01" value="0.60"></div>
+  <div><label class="f" for="thrExact" data-i18n="thrExact"></label><input type="text" id="thrExact" inputmode="decimal" min="0" max="100" step="1" value="20"></div>
+  <div><label class="f" for="thrLat" data-i18n="thrLat"></label><input type="text" id="thrLat" inputmode="decimal" min="0" step="50" value="2000"></div>
+  <label class="checkRow"><input type="checkbox" id="foldTeh" checked><span data-i18n="foldTeh"></span></label>
+ </div>
+ <div class="gateGrid" id="gateGrid"></div>
+</section>
+
+<section class="card" id="cases" aria-labelledby="h-cases">
+ <h2 id="h-cases"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#f9a8d4" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="3"/></svg></span><span data-i18n="casesTitle"></span></h2>
+ <p class="hint" data-i18n="casesHint"></p>
+ <div class="toolbar">
+  <button class="btn primary" id="addCase" type="button"></button>
+  <button class="btn" id="loadSample" type="button"></button>
+  <button class="btn danger" id="clearAll" type="button"></button>
+  <button class="btn" id="exportCases" type="button"></button>
+  <button class="btn" id="exportCsv" type="button"></button>
+  <button class="btn" id="exportJson" type="button"></button>
+ </div>
+ <div class="grid2">
+  <div><label class="f" for="csvFile" data-i18n="csvFile"></label><input type="file" id="csvFile" accept=".csv,text/csv,text/plain" style="width:100%;color:var(--mut)"></div>
+  <div><label class="f" for="csvPaste" data-i18n="csvPaste"></label><textarea id="csvPaste" class="mono" dir="auto" placeholder="input,expected,output_a,output_b,latency_a,latency_b"></textarea>
+  <div class="toolbar"><button class="btn small primary" id="importPaste" type="button"></button></div></div>
+ </div>
+ <div id="caseList"></div>
+</section>
+
+<section class="card" id="results" aria-labelledby="h-results">
+ <h2 id="h-results"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg></span><span data-i18n="resultsTitle"></span></h2>
+ <div class="settings" style="max-width:340px;margin-bottom:13px">
+  <div><label class="f" for="sortSel" data-i18n="sortLab"></label>
+  <select id="sortSel"><option value="orig"></option><option value="diff"></option><option value="f1a"></option><option value="f1b"></option></select></div>
+ </div>
+ <div id="resultsBox"></div>
+</section>
+
+<section class="card" id="template" aria-labelledby="h-template">
+ <h2 id="h-template"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fde68a" stroke-width="2"><path d="M8 3H7a4 4 0 0 0-4 4v2a4 4 0 0 1-2 3.5A4 4 0 0 1 3 16v2a4 4 0 0 0 4 4h1M16 3h1a4 4 0 0 1 4 4v2a4 4 0 0 0 2 3.5A4 4 0 0 0 21 16v2a4 4 0 0 1-4 4h-1"/></svg></span><span data-i18n="tplTitle"></span></h2>
+ <p class="hint" data-i18n="tplHint"></p>
+ <div class="grid2">
+  <div><label class="f" for="tplText" data-i18n="tplLab"></label><textarea id="tplText" dir="auto" style="min-height:120px"></textarea></div>
+  <div><label class="f" for="tplVars" data-i18n="tplVarsLab"></label><textarea id="tplVars" class="mono" dir="auto" style="min-height:120px"></textarea></div>
+ </div>
+ <label class="f" style="margin-top:14px" data-i18n="tplOutLab"></label>
+ <div class="out" id="tplOut" dir="auto"></div>
+ <div class="statLine" id="tplStats"></div>
+</section>
+
+<section class="card" id="cost" aria-labelledby="h-cost">
+ <h2 id="h-cost"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#93c5fd" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 6v12M15.5 8.5c-.7-1-2-1.4-3.5-1.4-2 0-3.4 1-3.4 2.4 0 3.4 7 1.8 7 4.6 0 1.5-1.6 2.5-3.6 2.5-1.6 0-3-.6-3.7-1.7"/></svg></span><span data-i18n="costTitle"></span></h2>
+ <p class="hint" data-i18n="costHint"></p>
+ <div class="settings">
+  <div><label class="f" for="priceAIn" data-i18n="priceAIn"></label><input type="text" id="priceAIn" inputmode="decimal" min="0" step="0.01" value="0.15"></div>
+  <div><label class="f" for="priceAOut" data-i18n="priceAOut"></label><input type="text" id="priceAOut" inputmode="decimal" min="0" step="0.01" value="0.60"></div>
+  <div><label class="f" for="priceBIn" data-i18n="priceBIn"></label><input type="text" id="priceBIn" inputmode="decimal" min="0" step="0.01" value="2.50"></div>
+  <div><label class="f" for="priceBOut" data-i18n="priceBOut"></label><input type="text" id="priceBOut" inputmode="decimal" min="0" step="0.01" value="10"></div>
+ </div>
+ <div class="statLine" id="costStats" style="font-size:15px"></div>
+</section>
+
+<section class="card" id="doc" aria-labelledby="h-doc">
+ <h2 id="h-doc"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fda4af" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span><span data-i18n="docTitle"></span></h2>
+ <div class="doc" id="docBox"></div>
+</section>
+
+<section class="card" id="logsec" aria-labelledby="h-logsec">
+ <h2 id="h-logsec"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#a5b4fc" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span><span data-i18n="logTitle"></span></h2>
+ <div id="log"></div>
+</section>
+
+</main>
+<footer>
+ <div><b data-i18n="credit"></b></div>
+ <div><span data-i18n="contact"></span>:
+  <a href="https://instagram.com/hd34" target="_blank" rel="noopener">Instagram @hd34</a> ·
+  <a href="tel:+17633422732" dir="ltr">+17633422732</a> ·
+  <a href="tel:+447576061496" dir="ltr">+447576061496</a>
+ </div>
+ <div data-i18n="privacy"></div>
+</footer>
+</div>
+
+<button id="sabBtn" type="button" aria-label="Sabouna AI" aria-expanded="false"><span class="eye l"><span class="pupil"></span></span><span class="eye r"><span class="pupil"></span></span></button>
+<div id="sabPanel" hidden role="dialog" aria-label="Sabouna AI">
+ <div class="sabHead"><div><b id="sabName">صابونة AI</b><span id="sabSub"></span></div><button id="sabClose" type="button" aria-label="Close">✕</button></div>
+ <div id="sabMsgs" role="log" aria-live="polite"></div>
+ <div class="quick" id="sabQuick"></div>
+ <div class="sabFoot"><input type="text" id="sabInput" dir="auto" autocomplete="off" aria-label="Sabouna AI"><button class="btn primary small" id="sabSend" type="button"></button></div>
+</div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(v,d=3)=>(v==null||!isFinite(v))?"—":Number(v).toFixed(d);
+const pct=v=>(v==null||!isFinite(v))?"—":(v*100).toFixed(1)+"%";
+
+/*METRICS_START*/
+/* Pure metric functions (no DOM) — also unit-tested with Node.
+   Normalization (documented in UI/README): Unicode NFKC; lowercase; fold
+   Arabic-Indic (٠-٩) and Eastern Arabic (۰-۹) digits to Western; Arabic
+   decimal separator ٫ -> '.', thousands separator ٬ removed; strip full
+   Arabic diacritic ranges + tatweel; remove ZWNJ (joins); fold إ أ آ ٱ -> ا,
+   ى -> ي, ؤ -> و, ئ -> ي, Persian ی -> ي and ک -> ك; optionally ة -> ه
+   (toggle, default ON). Tokens: word tokens plus number tokens that keep
+   sign, decimal point, and attached $/% (so -5 != 5, 3.14 != "3 14",
+   50% != 50, $5 != 5); other punctuation/symbols split tokens. */
+const clamp01=v=>Math.max(0,Math.min(1,v));
+function foldDigits(s){
+ return String(s??"")
+  .replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660))
+  .replace(/[\u06F0-\u06F9]/g,c=>String(c.charCodeAt(0)-0x06F0));
+}
+function normalizeText(s,foldTeh){
+ s=foldDigits(String(s??"").normalize("NFKC")).toLowerCase();
+ s=s.replace(/\u066B/g,".").replace(/\u066C/g,"");
+ s=s.replace(/[\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED\u0640\u200C\u200D]/g,"");
+ s=s.replace(/[\u0625\u0623\u0622\u0671]/g,"\u0627").replace(/\u0649/g,"\u064A")
+    .replace(/\u0624/g,"\u0648").replace(/\u0626/g,"\u064A")
+    .replace(/\u06CC/g,"\u064A").replace(/\u06A9/g,"\u0643");
+ if(foldTeh!==false)s=s.replace(/\u0629/g,"\u0647");
+ return s;
+}
+function canonNumber(tok){
+ const m=tok.match(/^(\$?)([+-]?)(\d+(?:\.\d*)?|\.\d+)(%?)$/);if(!m)return tok;
+ let[,dollar,sign,num,pctSign]=m;
+ if(num.startsWith("."))num="0"+num;
+ let[int,frac=""]=num.split(".");
+ int=int.replace(/^0+(?=\d)/,"");frac=frac.replace(/0+$/,"");
+ const body=frac?int+"."+frac:int;
+ if(body==="0")sign="";
+ return dollar+(sign==="+"?"+":sign)+body+pctSign;
+}
+function tokenize(s,foldTeh){
+ let n=normalizeText(s,foldTeh);
+ // thousands commas between digit groups: 1,000 / 1,000,000 -> 1000...
+ let prev;do{prev=n;n=n.replace(/(\d),(\d{3})(?!\d)/g,"$1$2")}while(n!==prev);
+ const toks=n.match(/\$?[+-]?(?:\d+(?:\.\d+)?|\.\d+)%?|[\p{L}\p{N}]+/gu)||[];
+ return toks.map(tok=>/[\d]/.test(tok)&&/^[$+\-\d.%]+$/.test(tok)?canonNumber(tok):tok);
+}
+function ngrams(toks,n){const out=[];for(let i=0;i+n<=toks.length;i++)out.push(toks.slice(i,i+n).join("\u0001"));return out}
+function overlapCount(a,b){
+ const m=new Map();for(const x of b)m.set(x,(m.get(x)||0)+1);
+ let c=0;for(const x of a){const v=m.get(x)||0;if(v>0){c++;m.set(x,v-1)}}return c;
+}
+function prf(hyp,ref){
+ if(hyp.length===0&&ref.length===0)return{p:1,r:1,f1:1};
+ if(hyp.length===0||ref.length===0)return{p:0,r:0,f1:0};
+ const o=overlapCount(hyp,ref),p=o/hyp.length,r=o/ref.length;
+ return{p,r,f1:(p+r)===0?0:2*p*r/(p+r)};
+}
+function rougeN(hyp,ref,n){
+ const h=ngrams(hyp,n),r=ngrams(ref,n);
+ if(h.length===0&&r.length===0)
+  return (hyp.length===ref.length&&hyp.every((x,i)=>x===ref[i]))?1:0;
+ if(h.length===0||r.length===0)return 0;
+ return prf(h,r).f1;
+}
+function lcsLen(a,b){
+ if(!a.length||!b.length)return 0;
+ let prev=new Array(b.length+1).fill(0);
+ for(let i=1;i<=a.length;i++){const cur=[0];
+  for(let j=1;j<=b.length;j++)cur[j]=a[i-1]===b[j-1]?prev[j-1]+1:Math.max(prev[j],cur[j-1]);
+  prev=cur;}
+ return prev[b.length];
+}
+const LCS_CAP=4000000,LEV_CAP=2000;
+function rougeL(hyp,ref){
+ if(hyp.length===0&&ref.length===0)return 1;
+ if(hyp.length===0||ref.length===0)return 0;
+ if(hyp.length*ref.length>LCS_CAP)return null; /* too large: disclosed, excluded from averages */
+ const l=lcsLen(hyp,ref),p=l/hyp.length,r=l/ref.length;
+ return (p+r)===0?0:2*p*r/(p+r);
+}
+/* BLEU (<=4), sentence level: modified n-gram precision for n=1..N where
+   N=min(4, hypothesis tokens) — short hypotheses use fewer orders, which
+   is documented in UI/README and labelled BLEU (≤4). Add-one smoothing for
+   n>1: p=(matches+1)/(total+1); brevity penalty exp(1-refLen/hypLen). */
+function bleu4(hyp,ref){
+ if(hyp.length===0)return ref.length===0?1:0;
+ if(ref.length===0)return 0;
+ const N=Math.min(4,hyp.length);let logSum=0;
+ for(let n=1;n<=N;n++){
+  const h=ngrams(hyp,n),m=overlapCount(h,ngrams(ref,n));
+  const p=n===1?m/h.length:(m+1)/(h.length+1);
+  if(p<=0)return 0;
+  logSum+=Math.log(p);
+ }
+ const bp=hyp.length>=ref.length?1:Math.exp(1-ref.length/hyp.length);
+ return clamp01(bp*Math.exp(logSum/N));
+}
+function levenshtein(a,b){
+ if(a===b)return 0;if(!a.length)return b.length;if(!b.length)return a.length;
+ let prev=Array.from({length:b.length+1},(_,j)=>j);
+ for(let i=1;i<=a.length;i++){const cur=[i];
+  for(let j=1;j<=b.length;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+  prev=cur;}
+ return prev[b.length];
+}
+function containsTokens(hyp,ref){
+ if(ref.length===0||ref.length>hyp.length)return 0;
+ outer:for(let i=0;i+ref.length<=hyp.length;i++){
+  for(let j=0;j<ref.length;j++)if(hyp[i+j]!==ref[j])continue outer;
+  return 1;
+ }
+ return 0;
+}
+function scoreOutput(output,expected,foldTeh){
+ const hyp=tokenize(output,foldTeh),ref=tokenize(expected,foldTeh);
+ const hypStr=hyp.join(" "),refStr=ref.join(" ");
+ const t=prf(hyp,ref);
+ const maxLen=Math.max(hypStr.length,refStr.length);
+ const levTooLong=hypStr.length>LEV_CAP||refStr.length>LEV_CAP;
+ return{
+  exact:hypStr===refStr?1:0,
+  precision:t.p,recall:t.r,f1:t.f1,
+  rouge1:rougeN(hyp,ref,1),rouge2:rougeN(hyp,ref,2),rougeL:rougeL(hyp,ref),
+  bleu:bleu4(hyp,ref),
+  levSim:levTooLong?null:(maxLen===0?1:1-levenshtein(hypStr,refStr)/maxLen),
+  levSkipped:levTooLong,
+  lenRatio:ref.length===0?null:hyp.length/ref.length,
+  contains:containsTokens(hyp,ref),
+  hypTokens:hyp.length,refTokens:ref.length,
+  incomplete:ref.length===0
+ };
+}
+/* Approx token estimate — heuristic only: ceil(code points/4). NOT a real tokenizer. */
+function approxTokens(s){s=String(s??"");return s.length===0?0:Math.ceil([...s].length/4)}
+/* Strict non-negative number parse (latency/prices/thresholds): accepts
+   Arabic-Indic/Eastern digits and scientific notation (1e3=1000); rejects
+   negatives, malformed text (12abc34), NaN and Infinity. */
+function parseNonNeg(v){
+ if(v===""||v==null)return{value:null,present:false,invalid:false};
+ const raw=foldDigits(String(v).trim()).replace(/\u066B/g,".").replace(/\u066C/g,"");
+ if(raw==="")return{value:null,present:false,invalid:false};
+ if(!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(raw))
+  return{value:null,present:true,invalid:true};
+ const n=Number(raw);
+ if(!isFinite(n)||n<0)return{value:null,present:true,invalid:true};
+ return{value:n,present:true,invalid:false};
+}
+/* RFC 4180 CSV parser: quoted fields, "" escapes, commas/newlines in
+   quotes, CRLF. Unterminated quote is reported, never silently swallowed. */
+function parseCSVFull(text){
+ const rows=[];let row=[],field="",inQ=false;
+ const s=String(text??"").replace(/^\uFEFF/,"");
+ for(let i=0;i<s.length;i++){const c=s[i];
+  if(inQ){
+   if(c==='"'){if(s[i+1]==='"'){field+='"';i++}else inQ=false}
+   else field+=c;
+  }else if(c==='"'&&field===""){inQ=true}
+  else if(c===","){row.push(field);field=""}
+  else if(c==="\n"||c==="\r"){if(c==="\r"&&s[i+1]==="\n")i++;row.push(field);field="";rows.push(row);row=[]}
+  else field+=c;
+ }
+ if(inQ)return{rows:[],error:"unterminated_quote"};
+ if(field!==""||row.length){row.push(field);rows.push(row)}
+ return{rows:rows.filter(r=>r.some(c=>String(c).trim()!=="")),error:""};
+}
+function parseCSV(text){return parseCSVFull(text).rows}
+/* Spreadsheet formula-injection guard + RFC 4180 quoting. Plain negative
+   numbers are exempt (they are data, not formulas). */
+function csvEscape(v){
+ v=String(v??"");
+ if(/^\s*[=+\-@\t\r]/.test(v)&&!/^-\d+(\.\d+)?$/.test(v.trim()))v="'"+v;
+ return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+}
+function normHeader(h){
+ return foldDigits(String(h??"").normalize("NFKC")).toLowerCase()
+  .replace(/[\u0625\u0623\u0622\u0671]/g,"\u0627").replace(/\u0629/g,"\u0647")
+  .replace(/\u0649/g,"\u064A").replace(/\u06CC/g,"\u064A").replace(/\u06A9/g,"\u0643")
+  .replace(/[_\-()[\]]/g," ").replace(/\s+/g," ").trim();
+}
+const HEADER_ALIASES={
+ input:["input","prompt","question","inputs","المدخل","المدخلات","البرومبت","السؤال","الادخال","نص الادخال"],
+ expected:["expected","reference","expected output","reference output","ground truth","expected answer","المتوقع","المرجع","الاجابه المتوقعه","المخرج المتوقع","المخرجات المتوقعه","الاجابه المرجعيه"],
+ output_a:["output a","outputa","model a","model a output","output model a","response a","answer a","المخرج ا","مخرج ا","النموذج ا","اخراج ا","مخرجات النموذج ا","مخرج النموذج ا","اجابه النموذج ا","رد النموذج ا"],
+ output_b:["output b","outputb","model b","model b output","output model b","response b","answer b","المخرج ب","مخرج ب","النموذج ب","اخراج ب","مخرجات النموذج ب","مخرج النموذج ب","اجابه النموذج ب","رد النموذج ب"],
+ latency_a:["latency a","latencya","latency a ms","response time a","time a","duration a","زمن ا","زمن الاستجابه ا","وقت ا","زمن النموذج ا","زمن استجابه النموذج ا"],
+ latency_b:["latency b","latencyb","latency b ms","response time b","time b","duration b","زمن ب","زمن الاستجابه ب","وقت ب","زمن النموذج ب","زمن استجابه النموذج ب"]
+};
+const CSV_MAX_CASES=2000;
+function rowsToCases(rows){
+ if(!rows.length)return{cases:[],error:"empty",warnings:[]};
+ const warnings=[];
+ // Semicolon-delimited file pasted as CSV: say so instead of importing garbage.
+ if(rows.every(r=>r.length===1)&&rows.some(r=>String(r[0]).includes(";")))
+  return{cases:[],error:"semicolon_delimiter",warnings};
+ const head=rows[0].map(normHeader);
+ const idx={},usedCols=new Set();
+ for(const key of Object.keys(HEADER_ALIASES)){
+  idx[key]=head.findIndex((h,i)=>!usedCols.has(i)&&HEADER_ALIASES[key].map(normHeader).includes(h));
+  if(idx[key]>=0)usedCols.add(idx[key]);
+ }
+ const recognized=Object.keys(idx).filter(k=>idx[k]>=0);
+ const strong=["expected","output_a","output_b"].some(k=>idx[k]>=0);
+ const hasHeader=recognized.length>=2||strong;
+ let data=rows,width;
+ if(hasHeader){
+  data=rows.slice(1);width=rows[0].length;
+  // Positional fallback: unmapped fields take leftover columns in order.
+  const leftover=head.map((h,i)=>i).filter(i=>!usedCols.has(i));
+  const unmappedFields=["input","expected","output_a","output_b"].filter(k=>idx[k]<0);
+  const fallbackUsed=[];
+  for(const k of unmappedFields){
+   if(!leftover.length)break;
+   idx[k]=leftover.shift();usedCols.add(idx[k]);fallbackUsed.push(k);
+  }
+  if(fallbackUsed.length)warnings.push({code:"positional_fallback",fields:fallbackUsed});
+  const stillUnmapped=head.filter((h,i)=>!usedCols.has(i)&&h!=="");
+  if(stillUnmapped.length)warnings.push({code:"unmapped_columns",cols:stillUnmapped});
+  const dupes=head.filter((h,i)=>h!==""&&head.indexOf(h)!==i);
+  if(dupes.length)warnings.push({code:"duplicate_headers",cols:[...new Set(dupes)]});
+ }else{
+  idx.input=0;idx.expected=1;idx.output_a=2;idx.output_b=3;idx.latency_a=4;idx.latency_b=5;
+  width=6;
+ }
+ const ragged=data.filter(r=>r.length!==width).length;
+ if(ragged)warnings.push({code:"ragged_rows",count:ragged});
+ let badLatency=0;
+ const get=(r,k)=>idx[k]>=0?String(r[idx[k]]??""):"";
+ const num=v=>{
+  const p=parseNonNeg(v);
+  if(p.invalid){badLatency++;return""}
+  return p.present?p.value:"";
+ };
+ let cases=data.map(r=>({input:get(r,"input"),expected:get(r,"expected"),
+  outputA:get(r,"output_a"),outputB:get(r,"output_b"),
+  latencyA:num(get(r,"latency_a")),latencyB:num(get(r,"latency_b"))}));
+ if(badLatency)warnings.push({code:"bad_latency",count:badLatency});
+ if(cases.length>CSV_MAX_CASES){
+  warnings.push({code:"capped",count:cases.length,cap:CSV_MAX_CASES});
+  cases=cases.slice(0,CSV_MAX_CASES);
+ }
+ return{cases,error:cases.length?"":"empty",warnings};
+}
+/*METRICS_END*/
+
+const T={
+ar:{dir:"rtl",title:"مختبر تقييم نماذج اللغة والبرومبتات",
+subtitle:"قارن مخرجات نموذجين أو برومبتين (A مقابل B) على حالاتك الحقيقية بمقاييس محسوبة فعلياً في متصفحك: Exact Match وF1 وROUGE وBLEU (≤4) وتشابه Levenshtein وزمن الاستجابة وبوابة انحدار وتقدير كلفة. لا خادم ولا مفاتيح لحالاتك — تبقى على جهازك (الاستثناء الوحيد: أسئلة صابونة العامة تُرسل لموقع صابونة عند طلبها).",
+skipLink:"تخطَّ إلى لوحة التحكم",
+credit:"المبرمج مرتضى / Programmer Mortada",contact:"تواصل",
+privacy:"كل الحسابات محلية في متصفحك؛ لا تُرسل حالاتك إلى أي خادم (أسئلة صابونة العامة فقط تُرسل عند طلبها).",
+dashTitle:"لوحة التحكم — مؤشرات حية من حالاتك",
+dashHint:"كل رقم هنا محسوب الآن من الحالات الكاملة في الأسفل ويتحدث مع كل تعديل. A بالأزرق السماوي وB بالوردي. الفائز يُحسب من F1 لكل حالة، ونسبة النجاح هي حصة الحالات الكاملة التي F1 فيها ≥ العتبة. الحالات الناقصة (مرجع فارغ/ترقيم فقط) مستبعدة من كل المتوسطات والانتصارات والبوابة.",
+chartMetrics:"متوسط المقاييس — A مقابل B",chartCases:"F1 لكل حالة",chartWins:"انتصارات الحالات (حسب F1)",
+gateTitle:"بوابة الانحدار (Regression Gate)",
+gateHint:"حدّد عتبات القبول؛ تُحسب نتيجة PASS/FAIL لكل نسخة من متوسطات الحالات الكاملة مع سبب كل شرط وتغطية الزمن (n من المجموع). شرط الزمن يُتخطى إذا لم يُدخل زمن صالح أو العتبة 0، ويُذكر ذلك في السبب. عتبة فارغة/غير صالحة = حالة «غير صالح» بلا PASS أبداً.",
+thrF1:"أدنى متوسط F1 مقبول (0–1)",thrExact:"أدنى Exact Match ٪",thrLat:"أقصى متوسط زمن استجابة (ms، 0=تجاهل)",
+foldTeh:"طيّ ة ← ه في التطبيع العربي — مفعّل افتراضياً (أوقفه للمطابقة الأشد)",
+casesTitle:"حالات التقييم",
+casesHint:"كل حالة: المدخل/البرومبت، المخرج المتوقع (المرجع)، مخرج A، مخرج B، وزمن استجابة اختياري بالميلي ثانية (رقم ≥ 0؛ غير الصالح يُستبعد ويُنبَّه). حالة مرجعها فارغ أو ترقيم فقط = ناقصة ومستبعدة من المتوسطات. الاستيراد يستبدل الحالات الحالية (يُطلب تأكيد إن وُجدت حالات حقيقية). CSV بترويسات input,expected,output_a,output_b,latency_a,latency_b أو بدائل عربية/إنجليزية، حقول مقتبسة RFC 4180، بحد أقصى 2000 حالة.",
+addCase:"＋ إضافة حالة",loadSample:"تحميل عيّنة اصطناعية للتجربة",clearAll:"مسح الكل",
+exportCases:"تصدير الحالات CSV",exportCsv:"تصدير النتائج CSV",exportJson:"تصدير النتائج JSON",
+csvFile:"استيراد CSV من ملف",csvPaste:"أو الصق CSV هنا",importPaste:"استيراد الملصوق",
+resultsTitle:"نتائج كل حالة",sortLab:"ترتيب النتائج",
+sortOrig:"الترتيب الأصلي",sortDiff:"حسب فرق F1 (الأكبر أولاً)",sortF1a:"حسب F1 للنموذج A",sortF1b:"حسب F1 للنموذج B",
+tplTitle:"مختبر قالب البرومبت {{variables}}",
+tplHint:"اكتب قالباً فيه متغيرات مثل {{name}} وقيماً بصيغة JSON أو أسطر key=value. يُعرض الناتج المُركّب والمتغيرات الناقصة وغير المستخدمة. تقدير التوكنات تقريبي (أحرف÷4) وليس عدّاد توكنات حقيقياً لأي نموذج.",
+tplLab:"القالب",tplVarsLab:"القيم (JSON أو key=value)",tplOutLab:"البرومبت المُركّب",
+costTitle:"مقدّر الكلفة (تقدير تقريبي)",
+costHint:"أدخل سعرك لكل مليون توكن إدخال/إخراج لكل نسخة — القيم الافتراضية الظاهرة أمثلة توضيحية فقط وليست أسعار أي مزوّد، بدّلها بأسعارك. تُحسب التوكنات تقريبياً (أحرف÷4) من المدخلات والمخرجات الحالية — تقدير للتخطيط، ليس فاتورة. سعر فارغ/سالب/غير صالح يُعلَّم ولا يُحسب.",
+priceAIn:"A — سعر مليون توكن إدخال ($)",priceAOut:"A — سعر مليون توكن إخراج ($)",
+priceBIn:"B — سعر مليون توكن إدخال ($)",priceBOut:"B — سعر مليون توكن إخراج ($)",
+docTitle:"كيف تُحسب المقاييس؟ (بصراحة كاملة)",logTitle:"سجل الأحداث",
+sampleBanner:"⚠️ البيانات الحالية عيّنة اصطناعية مكتوبة يدوياً للتجربة فقط — ليست مخرجات نموذج حقيقي ولا قياساً. امسحها وأدخل حالاتك الحقيقية للحصول على تقييم فعلي.",
+emptyCases:"لا توجد حالات بعد. أضف حالة، أو استورد CSV، أو حمّل العيّنة الاصطناعية للتجربة.",
+emptyResults:"لا نتائج — أضف حالات تقييم أولاً وستظهر هنا مقاييس كل حالة.",
+caseN:"حالة",del:"حذف",fInput:"المدخل / البرومبت",fExpected:"المخرج المتوقع (المرجع)",
+fOutA:"مخرج A",fOutB:"مخرج B",fLatA:"زمن A (ms، اختياري)",fLatB:"زمن B (ms، اختياري)",
+winner:"الفائز",tie:"تعادل",winsA:"انتصارات A",winsB:"انتصارات B",ties:"تعادل",
+kCases:"عدد الحالات",kF1:"متوسط F1 — A / B",kRougeL:"متوسط ROUGE-L — A / B",
+kExact:"Exact Match — A / B",kWins:"انتصارات A / B / تعادل",kLat:"متوسط الزمن ms — A / B",
+kPass:"نسبة نجاح الحالات (F1 ≥ العتبة) — A / B",kBleu:"متوسط BLEU (≤4) — A / B",
+kLev:"متوسط تشابه Levenshtein — A / B",kGate:"بوابة الانحدار — A / B",
+noLat:"لم يُدخل زمن",latNote:n=>`من ${n} حالة فيها زمن`,passNote:t=>`عتبة F1 = ${t}`,
+thCase:"الحالة",thWinner:"الفائز",thF1:"F1 (A/B)",thRougeL:"ROUGE-L (A/B)",thBleu:"BLEU (≤4) (A/B)",
+thExact:"Exact (A/B)",thLev:"Levenshtein (A/B)",thLat:"الزمن ms (A/B)",thDetail:"التفاصيل",
+detailBtn:"عرض",hideBtn:"إخفاء",yes:"نعم",no:"لا",
+dPrec:"الدقة Precision",dRec:"الاستدعاء Recall",dR1:"ROUGE-1",dR2:"ROUGE-2",
+dLen:"نسبة الطول (مخرج/مرجع)",dContains:"يحتوي المرجع كاملاً (تتابع توكنات)؟",dToks:"توكنات المخرج/المرجع",
+gateA:"النسخة A",gateB:"النسخة B",pass:"PASS ناجح",fail:"FAIL فاشل",noData:"لا بيانات",
+gF1:(v,t,ok)=>`${ok?"✓":"✗"} متوسط F1 = ${v} (المطلوب ≥ ${t})`,
+gExact:(v,t,ok)=>`${ok?"✓":"✗"} Exact Match = ${v} (المطلوب ≥ ${t}٪)`,
+gLat:(v,t,ok)=>`${ok?"✓":"✗"} متوسط الزمن = ${v} ms (المطلوب ≤ ${t})`,
+gLatSkip:"— شرط الزمن متخطّى (لا زمن مُدخل أو العتبة 0)",
+incomplete:"ناقصة",invalid:"غير صالح",
+incompleteNote:k=>`حالات ناقصة مستبعدة من المتوسطات (incomplete excluded: ${k})`,
+incompleteCase:"حالة ناقصة: المرجع فارغ أو ترقيم فقط — مستبعدة من المتوسطات والانتصارات والبوابة.",
+levSkippedNote:k=>`تشابه Levenshtein متخطّى لطول النص في ${k} مخرج (حد 2000 حرف) ومستبعد من المتوسط`,
+gInvalidThr:"✗ عتبة غير صالحة (فارغة أو ليست رقماً ≥ 0) — صحّح العتبات؛ لا PASS مع عتبة غير صالحة",
+gLatCov:(n,total,inv)=>` — تغطية الزمن ${n}/${total} حالة كاملة${inv?`، واستُبعد ${inv} زمن غير صالح`:""}`,
+gLatSkipInvalid:inv=>`— شرط الزمن متخطّى: لا زمن صالح (استُبعد ${inv} زمن غير صالح)`,
+gLatSkipZero:"— شرط الزمن متخطّى لأن العتبة 0",
+gLatSkipNone:"— شرط الزمن متخطّى: لم يُدخل زمن لأي حالة كاملة",
+latInvalidNote:k=>`زمن غير صالح مستبعد: ${k}`,
+costInvalid:"⚠️ سعر غير صالح (فارغ/سالب/ليس رقماً) — الكلفة غير محسوبة",
+costEqual:"الكلفتان متساويتان تقريباً (فرق أصغر من أن يُعرض بثقة)",
+sampleBannerMixed:(k,n)=>`⚠️ تتضمن البيانات ${k} حالة عيّنة اصطناعية من أصل ${n} — العيّنة للتجربة فقط وليست قياساً حقيقياً.`,
+confirmReplace:"سيُستبدل/يُمسح ما عندك من حالات حقيقية غير العيّنة. متابعة؟",
+tplMalformed:"أسطر قيم غير مفهومة",tplNonScalar:"قيم غير نصية حُوّلت إلى JSON",
+importWarn:{
+ unterminated_quote:"CSV غير صالح: علامة اقتباس غير مغلقة — لم يُستورد شيء.",
+ semicolon_delimiter:"يبدو الملف مفصولاً بفاصلة منقوطة (;) — حوّله إلى فواصل (,) ثم استورده؛ لم يُستورد شيء.",
+ empty:"لا صفوف صالحة في CSV.",
+ positional_fallback:f=>`تنبيه: أعمدة بلا ترويسة معروفة وُزّعت بالترتيب على: ${f.join(", ")}. تحقق من التعيين.`,
+ unmapped_columns:c=>`تنبيه: أعمدة غير معروفة تجاهلها الاستيراد: ${c.join(", ")}.`,
+ duplicate_headers:c=>`تنبيه: ترويسات مكررة: ${c.join(", ")} (استُخدمت الأولى).`,
+ ragged_rows:k=>`تنبيه: ${k} صف بعدد أعمدة مختلف عن الترويسة — كُمّل/قُصّ.`,
+ bad_latency:k=>`تنبيه: ${k} قيمة زمن غير صالحة (سالبة/مشوّشة) عوملت كمفقودة.`,
+ capped:(k,cap)=>`تنبيه: ${k} حالة في الملف؛ استُوردت أول ${cap} فقط (الحد الأقصى).`
+},
+detailOf:n=>`تفاصيل الحالة ${n}`,delOf:n=>`حذف الحالة ${n}`,
+fieldOf:(lab,n)=>`${lab} — حالة ${n}`,
+sabOpen:"افتح مساعد صابونة AI",sabClose:"أغلق مساعد صابونة AI",sabPanelLab:"مساعد صابونة AI",
+tplMissing:"متغيرات ناقصة",tplUnused:"قيم غير مستخدمة",tplNone:"لا شيء",
+tplChars:"أحرف",tplWords:"كلمات",tplTok:"توكنات تقريبية (أحرف÷4)",tplVarsUsed:"متغيرات مستخدمة",
+tplParseErr:"تعذّر فهم القيم: استخدم JSON صحيحاً أو أسطر key=value.",
+costTotalA:"كلفة A التقديرية (كل الحالات)",costTotalB:"كلفة B التقديرية (كل الحالات)",
+costPerA:"لكل حالة A",costPerB:"لكل حالة B",costToks:"توكنات تقريبية إدخال/إخراج",
+cheaper:(x,d)=>`الأرخص تقديرياً: ${x} بفرق $${d}`,
+logInit:"فتح المختبر",logAdd:"أُضيفت حالة",logDel:n=>`حُذفت الحالة ${n}`,logClear:"مُسحت كل الحالات",
+logSample:"حُمّلت العيّنة الاصطناعية للتجربة",logImport:n=>`استُوردت ${n} حالة من CSV`,
+logImportErr:"فشل استيراد CSV: لا صفوف صالحة",logExport:k=>`صُدّرت ${k}`,
+logLang:"بُدّلت اللغة إلى العربية",logGate:(a,b)=>{const m={pass:"ناجح PASS",fail:"فاشل FAIL",invalid:"غير صالح",nodata:"لا بيانات"};return`بوابة الانحدار: A=${m[a]||a} ، B=${m[b]||b}`},
+sabSub:"مساعد التقييم — اسألني عن أرقامك",sabPh:"اسأل صابونة…",send:"إرسال",
+sabHello:"أهلاً! أنا صابونة AI 🔴 اسألني: من الفائز الآن؟ ما متوسط F1؟ هل نجحت بوابة الانحدار؟ أو اشرح لي ROUGE وBLEU. والأسئلة العامة أجيبها أيضاً.",
+quick:["من الفائز الآن؟","ما متوسط الدرجات؟","هل نجحت بوابة الانحدار؟","اشرح ROUGE وBLEU","كيف أستخدم المختبر؟"],
+doc:`<b>التطبيع:</b> NFKC (أشكال العرض والروابط والعرض الكامل)، حروف صغيرة، طيّ الأرقام العربية ٠-٩ والمشرقية ۰-۹ إلى غربية، الفاصلة العشرية ٫ ← . وحذف فاصلة الآلاف ٬، حذف التشكيل العربي الكامل والتطويل وZWNJ، طيّ <code>إ أ آ ٱ ← ا</code> و<code>ى ← ي</code> و<code>ؤ ← و</code> و<code>ئ ← ي</code> والفارسية <code>ی ← ي، ک ← ك</code>، واختيارياً <code>ة ← ه</code> (مفعّل افتراضياً). <b>التوكنات:</b> توكنات كلمات + توكنات أرقام تحفظ الإشارة والعشرية و$/% الملتصقة (‏-5 ≠ 5، ‏3.14 ≠ «3 14»، ‏50٪ ≠ 50)؛ باقي الترقيم يفصل التوكنات (ليست توكنات نموذج حقيقية).<br>
+<b>Exact Match:</b> تطابق التوكنات المُطبَّعة موصولة بمسافات كاملاً (1/0) — اختلاف الترقيم/المسافات وحده لا يكسره. <b>Precision/Recall/F1:</b> من تقاطع توكنات المخرج والمرجع مع احتساب التكرار. <b>ROUGE-1/2:</b> F1 لمفردات/أزواج الكلمات؛ إن لم توجد n-grams في الطرفين فالدرجة 1 فقط إن تطابقت التوكنات وإلا 0. <b>ROUGE-L:</b> F1 من أطول تتابع مشترك LCS. <b>BLEU (≤4):</b> دقة n-gram معدّلة لـ n=1..N حيث N=min(4، توكنات المخرج) — المخرجات القصيرة تستخدم مراتب أقل — بمتوسط هندسي وتنعيم add-one لـ n&gt;1 وعقوبة قِصَر. <b>Levenshtein:</b> ‏1 − مسافة التحرير الحرفية ÷ الطول الأقصى؛ يُتخطى (—) إن تجاوز أي نص 2000 حرف ويُستبعد من المتوسط مع تنبيه. <b>نسبة الطول:</b> توكنات المخرج ÷ المرجع. <b>يحتوي المرجع:</b> هل توكنات المرجع تتابع متصل داخل توكنات المخرج (حدود كلمات حقيقية: concatenate لا يحتوي cat).<br>
+<b>الحالات الناقصة:</b> مرجع فارغ/ترقيم فقط يُستبعد من المتوسطات والانتصارات ونسبة النجاح والبوابة والرسوم مع تنبيه بعدده. <b>الفائز</b> من F1 لكل حالة كاملة؛ <b>نسبة النجاح</b> حصة الحالات الكاملة بـ F1 ≥ العتبة. <b>حدود صادقة:</b> مقاييس تطابق نصي سطحي — لا تقيس الصحة الواقعية ولا المعنى؛ راجع يدوياً أيضاً. تقدير التوكنات والكلفة تقريبي (أحرف÷4) والأسعار الافتراضية أمثلة فقط.`,
+tplDefault:"أنت مساعد دعم. أجب {{name}} عن طلبه رقم {{order_id}} باختصار وبأسلوب {{tone}}.",
+tplVarsDefault:"name=سارة\norder_id=1042\ntone=ودود",
+sampleNote:"عيّنة اصطناعية"},
+en:{dir:"ltr",title:"LLM Prompt Evaluation Lab",
+subtitle:"Compare two models or prompts (A vs B) on your real cases with metrics computed live in your browser: Exact Match, token F1, ROUGE, BLEU (≤4), Levenshtein similarity, latency, a regression gate and cost estimates. No server and no keys for your cases — they stay on your device (the only exception: Sabouna general questions are sent to the Sabouna site when you ask them).",
+skipLink:"Skip to dashboard",
+credit:"Programmer Mortada / المبرمج مرتضى",contact:"Contact",
+privacy:"All computation is local in your browser; your cases are never sent to a server (only Sabouna general questions are sent, when you ask them).",
+dashTitle:"Dashboard — live indicators from your cases",
+dashHint:"Every number is computed now from the complete cases below and updates on every edit. A is cyan, B is pink. Case winner is by F1; pass rate is the share of complete cases with F1 ≥ threshold. Incomplete cases (empty/punctuation-only reference) are excluded from all averages, wins and the gate.",
+chartMetrics:"Average metrics — A vs B",chartCases:"F1 per case",chartWins:"Case wins (by F1)",
+gateTitle:"Regression Gate",
+gateHint:"Set acceptance thresholds; PASS/FAIL per variant is computed from complete-case averages with a reason per rule, including latency coverage (n of total). The latency rule is skipped — and says so — when no valid latency was entered or the threshold is 0. An empty/invalid threshold is an INVALID state, never a PASS.",
+thrF1:"Minimum acceptable avg F1 (0–1)",thrExact:"Minimum Exact Match %",thrLat:"Maximum avg latency (ms, 0=ignore)",
+foldTeh:"Fold ة → ه in Arabic normalization — ON by default (off = stricter)",
+casesTitle:"Evaluation cases",
+casesHint:"Each case: input/prompt, expected output (reference), output A, output B, optional latency in ms (a number ≥ 0; invalid values are excluded and flagged). A case whose reference is empty or punctuation-only is incomplete and excluded from averages. Import replaces the current cases (confirmation is asked if real cases would be lost). CSV headers: input,expected,output_a,output_b,latency_a,latency_b or English/Arabic aliases, RFC 4180 quoted fields, max 2000 cases.",
+addCase:"+ Add case",loadSample:"Load synthetic sample",clearAll:"Clear all",
+exportCases:"Export cases CSV",exportCsv:"Export results CSV",exportJson:"Export results JSON",
+csvFile:"Import CSV from file",csvPaste:"Or paste CSV here",importPaste:"Import pasted CSV",
+resultsTitle:"Per-case results",sortLab:"Sort results",
+sortOrig:"Original order",sortDiff:"By F1 difference (largest first)",sortF1a:"By model A F1",sortF1b:"By model B F1",
+tplTitle:"Prompt template tester {{variables}}",
+tplHint:"Write a template with variables like {{name}} and values as JSON or key=value lines. See the rendered prompt plus missing/unused variables. Token estimate is approximate (chars/4), not any model's real tokenizer.",
+tplLab:"Template",tplVarsLab:"Values (JSON or key=value)",tplOutLab:"Rendered prompt",
+costTitle:"Cost estimator (approximate estimate)",
+costHint:"Enter your price per 1M input/output tokens for each variant — the default values shown are example values only, not any provider's prices; replace them with yours. Tokens are approximated (chars/4) from current inputs and outputs — a planning estimate, not a bill. Empty/negative/invalid prices are flagged and not computed.",
+priceAIn:"A — price per 1M input tokens ($)",priceAOut:"A — price per 1M output tokens ($)",
+priceBIn:"B — price per 1M input tokens ($)",priceBOut:"B — price per 1M output tokens ($)",
+docTitle:"How are the metrics computed? (full honesty)",logTitle:"Event log",
+sampleBanner:"⚠️ Current data is a hand-written synthetic sample for trying the lab only — not real model output and not a measurement. Clear it and enter your real cases for an actual evaluation.",
+emptyCases:"No cases yet. Add a case, import CSV, or load the synthetic sample to try it.",
+emptyResults:"No results — add evaluation cases first and per-case metrics will appear here.",
+caseN:"Case",del:"Delete",fInput:"Input / prompt",fExpected:"Expected output (reference)",
+fOutA:"Output A",fOutB:"Output B",fLatA:"Latency A (ms, optional)",fLatB:"Latency B (ms, optional)",
+winner:"Winner",tie:"Tie",winsA:"A wins",winsB:"B wins",ties:"Ties",
+kCases:"Cases",kF1:"Avg F1 — A / B",kRougeL:"Avg ROUGE-L — A / B",
+kExact:"Exact Match — A / B",kWins:"Wins A / B / tie",kLat:"Avg latency ms — A / B",
+kPass:"Case pass rate (F1 ≥ threshold) — A / B",kBleu:"Avg BLEU (≤4) — A / B",
+kLev:"Avg Levenshtein similarity — A / B",kGate:"Regression gate — A / B",
+noLat:"no latency entered",latNote:n=>`from ${n} case(s) with latency`,passNote:t=>`F1 threshold = ${t}`,
+thCase:"Case",thWinner:"Winner",thF1:"F1 (A/B)",thRougeL:"ROUGE-L (A/B)",thBleu:"BLEU (≤4) (A/B)",
+thExact:"Exact (A/B)",thLev:"Levenshtein (A/B)",thLat:"Latency ms (A/B)",thDetail:"Detail",
+detailBtn:"Show",hideBtn:"Hide",yes:"Yes",no:"No",
+dPrec:"Precision",dRec:"Recall",dR1:"ROUGE-1",dR2:"ROUGE-2",
+dLen:"Length ratio (output/reference)",dContains:"Contains full reference (token sequence)?",dToks:"Output/reference tokens",
+gateA:"Variant A",gateB:"Variant B",pass:"PASS",fail:"FAIL",noData:"No data",
+gF1:(v,t,ok)=>`${ok?"✓":"✗"} Avg F1 = ${v} (required ≥ ${t})`,
+gExact:(v,t,ok)=>`${ok?"✓":"✗"} Exact Match = ${v} (required ≥ ${t}%)`,
+gLat:(v,t,ok)=>`${ok?"✓":"✗"} Avg latency = ${v} ms (required ≤ ${t})`,
+gLatSkip:"— latency rule skipped (no latency entered or threshold 0)",
+incomplete:"Incomplete",invalid:"INVALID",
+incompleteNote:k=>`incomplete excluded: ${k}`,
+incompleteCase:"Incomplete case: reference is empty or punctuation-only — excluded from averages, wins and the gate.",
+levSkippedNote:k=>`Levenshtein skipped for ${k} over-long output(s) (>2000 chars), excluded from the average`,
+gInvalidThr:"✗ Invalid threshold (empty or not a number ≥ 0) — fix the thresholds; no PASS with an invalid threshold",
+gLatCov:(n,total,inv)=>` — latency coverage ${n}/${total} complete cases${inv?`, ${inv} invalid latency value(s) excluded`:""}`,
+gLatSkipInvalid:inv=>`— latency rule skipped: no valid latency (${inv} invalid value(s) excluded)`,
+gLatSkipZero:"— latency rule skipped because the threshold is 0",
+gLatSkipNone:"— latency rule skipped: no latency entered for any complete case",
+latInvalidNote:k=>`invalid latency excluded: ${k}`,
+costInvalid:"⚠️ Invalid price (empty/negative/not a number) — cost not computed",
+costEqual:"Costs are effectively equal (difference too small to call)",
+sampleBannerMixed:(k,n)=>`⚠️ Data includes ${k} synthetic sample case(s) of ${n} — the sample is for trying the lab only, not a real measurement.`,
+confirmReplace:"Your real (non-sample) cases will be replaced/cleared. Continue?",
+tplMalformed:"Unparsed value lines",tplNonScalar:"Non-scalar values converted to JSON",
+importWarn:{
+ unterminated_quote:"Invalid CSV: unterminated quoted field — nothing was imported.",
+ semicolon_delimiter:"This looks semicolon-delimited (;) — convert it to commas (,) and import again; nothing was imported.",
+ empty:"No valid rows in the CSV.",
+ positional_fallback:f=>`Warning: columns without a recognized header were assigned positionally to: ${f.join(", ")}. Check the mapping.`,
+ unmapped_columns:c=>`Warning: unrecognized columns ignored on import: ${c.join(", ")}.`,
+ duplicate_headers:c=>`Warning: duplicate headers: ${c.join(", ")} (first one used).`,
+ ragged_rows:k=>`Warning: ${k} row(s) had a different column count than the header — padded/truncated.`,
+ bad_latency:k=>`Warning: ${k} invalid latency value(s) (negative/malformed) treated as missing.`,
+ capped:(k,cap)=>`Warning: file had ${k} cases; only the first ${cap} were imported (maximum).`
+},
+detailOf:n=>`Details for case ${n}`,delOf:n=>`Delete case ${n}`,
+fieldOf:(lab,n)=>`${lab} — case ${n}`,
+sabOpen:"Open Sabouna AI assistant",sabClose:"Close Sabouna AI assistant",sabPanelLab:"Sabouna AI assistant",
+tplMissing:"Missing variables",tplUnused:"Unused values",tplNone:"none",
+tplChars:"Characters",tplWords:"Words",tplTok:"Approx tokens (chars/4)",tplVarsUsed:"Variables used",
+tplParseErr:"Could not parse values: use valid JSON or key=value lines.",
+costTotalA:"Estimated cost A (all cases)",costTotalB:"Estimated cost B (all cases)",
+costPerA:"Per case A",costPerB:"Per case B",costToks:"Approx input/output tokens",
+cheaper:(x,d)=>`Cheaper (estimate): ${x} by $${d}`,
+logInit:"Lab opened",logAdd:"Case added",logDel:n=>`Case ${n} deleted`,logClear:"All cases cleared",
+logSample:"Synthetic sample loaded",logImport:n=>`Imported ${n} case(s) from CSV`,
+logImportErr:"CSV import failed: no valid rows",logExport:k=>`Exported ${k}`,
+logLang:"Language switched to English",logGate:(a,b)=>{const m={pass:"PASS",fail:"FAIL",invalid:"INVALID",nodata:"No data"};return`Regression gate: A=${m[a]||a}, B=${m[b]||b}`},
+sabSub:"Evaluation assistant — ask about your numbers",sabPh:"Ask Sabouna…",send:"Send",
+sabHello:"Hi! I'm Sabouna AI 🔴 Ask me: who is winning now? What's the average F1? Did the regression gate pass? Or explain ROUGE and BLEU. General questions work too.",
+quick:["Who is winning now?","What are the average scores?","Did the regression gate pass?","Explain ROUGE and BLEU","How do I use this lab?"],
+doc:`<b>Normalization:</b> Unicode NFKC (presentation forms, ligatures, fullwidth), lowercase, Arabic-Indic (٠-٩) and Eastern Arabic (۰-۹) digits folded to Western, Arabic decimal separator ٫ → . and thousands separator ٬ removed, full Arabic diacritic ranges + tatweel + ZWNJ stripped, <code>إ أ آ ٱ → ا</code>, <code>ى → ي</code>, <code>ؤ → و</code>, <code>ئ → ي</code>, Persian <code>ی → ي, ک → ك</code> folded, and optionally <code>ة → ه</code> (ON by default). <b>Tokens:</b> word tokens plus number tokens keeping sign, decimal point and attached $/% (-5 ≠ 5, 3.14 ≠ "3 14", 50% ≠ 50); other punctuation splits tokens (not a real model tokenizer).<br>
+<b>Exact Match:</b> normalized token-joined strings identical (1/0) — punctuation/spacing differences alone do not break it. <b>Precision/Recall/F1:</b> multiset token overlap. <b>ROUGE-1/2:</b> F1 over unigrams/bigrams; when neither side has n-grams the score is 1 only if the token arrays are equal, else 0. <b>ROUGE-L:</b> F1 from the longest common subsequence (LCS). <b>BLEU (≤4):</b> modified n-gram precision for n=1..N where N=min(4, hypothesis tokens) — short outputs use fewer orders — geometric mean, add-one smoothing for n&gt;1, brevity penalty. <b>Levenshtein:</b> 1 − character edit distance / max length; skipped (—) when either text exceeds 2000 chars and excluded from the average with a note. <b>Length ratio:</b> output tokens / reference tokens. <b>Contains reference:</b> reference tokens appear as a contiguous token sequence in the output (real word boundaries: "concatenate" does not contain "cat").<br>
+<b>Incomplete cases:</b> an empty/punctuation-only reference is excluded from averages, wins, pass rate, gate and charts, with its count shown. <b>Winner</b> is by per-case F1 among complete cases; <b>pass rate</b> is the share of complete cases with F1 ≥ threshold. <b>Honest limits:</b> surface-overlap metrics, not factual correctness; review manually too. Token/cost estimates are approximate (chars/4) and default prices are examples only.`,
+tplDefault:"You are a support assistant. Answer {{name}} about order {{order_id}} briefly, in a {{tone}} tone.",
+tplVarsDefault:"name=Sara\norder_id=1042\ntone=friendly",
+sampleNote:"synthetic sample"}};
+
+const SAMPLE=[
+{input:"What is the capital of France?",expected:"The capital of France is Paris.",
+ outputA:"The capital of France is Paris.",outputB:"Paris is the capital city of France.",latencyA:420,latencyB:900},
+{input:"لخّص: الماء يغلي عند مئة درجة مئوية عند مستوى سطح البحر.",expected:"يغلي الماء عند 100 درجة مئوية عند مستوى سطح البحر.",
+ outputA:"يغلي الماء عند 100 درجة مئويه عند مستوى سطح البحر",outputB:"الماء يغلي عند درجة حرارة عالية.",latencyA:650,latencyB:480},
+{input:"Translate 'good morning' to Arabic.",expected:"صباح الخير",
+ outputA:"صباح الخير",outputB:"مساء الخير",latencyA:300,latencyB:350},
+{input:"List the first three prime numbers.",expected:"2, 3, 5",
+ outputA:"2, 3, 5, 7",outputB:"2 3 5",latencyA:510,latencyB:275},
+{input:"ما عاصمة العراق؟",expected:"عاصمة العراق هي بغداد.",
+ outputA:"بغداد هي عاصمة العراق.",outputB:"عاصمة العراق هي بغداد.",latencyA:700,latencyB:610},
+{input:"Write a haiku about rain (5-7-5).",expected:"Soft rain on rooftops / whispering through the quiet night / dawn smells of wet earth",
+ outputA:"Rain falls on the roof / softly whispering at night / earth smells fresh at dawn",outputB:"It is raining outside today.",latencyA:1200,latencyB:800}
+];
+
+let lang="ar",cases=[],expanded=new Set(),lastGateKey="",nextId=1;
+let tplModified=false,lastTemplate=null;
+const t=()=>T[lang];
+const events=[];
+function ensureCase(c){if(c._id==null)c._id=nextId++;if(c._sample==null)c._sample=false;return c}
+function renderLog(){
+ const L=t();
+ $("#log").innerHTML=events.map(e=>{
+  const v=L[e.key],msg=typeof v==="function"?v(...e.params):(v||e.key);
+  const time=new Date(e.time).toLocaleTimeString(lang==="ar"?"ar-EG":"en-GB");
+  return`<div><time>${esc(time)}</time> — ${esc(msg)}</div>`}).join("");
+}
+function logEvent(key,...params){
+ events.unshift({time:Date.now(),key,params});if(events.length>80)events.pop();
+ renderLog();
+}
+
+function settings(){
+ const f1=parseNonNeg($("#thrF1").value),ex=parseNonNeg($("#thrExact").value),la=parseNonNeg($("#thrLat").value);
+ const valid=f1.present&&!f1.invalid&&ex.present&&!ex.invalid&&la.present&&!la.invalid;
+ return{thrF1:valid?Math.min(1,f1.value):null,
+  thrExact:valid?Math.min(100,ex.value):null,
+  thrLat:valid?la.value:null,
+  thresholdsValid:valid,
+  foldTeh:$("#foldTeh").checked};
+}
+const scoreCache=new Map();
+function scoreCached(output,expected,foldTeh){
+ const key=JSON.stringify([output,expected,foldTeh]);
+ let v=scoreCache.get(key);
+ if(!v){if(scoreCache.size>5000)scoreCache.clear();
+  v=scoreOutput(output,expected,foldTeh);scoreCache.set(key,v)}
+ return v;
+}
+function computeAll(){
+ const st=settings();
+ const scored=cases.map((c,i)=>{
+  ensureCase(c);
+  const A=scoreCached(c.outputA,c.expected,st.foldTeh);
+  const B=scoreCached(c.outputB,c.expected,st.foldTeh);
+  const incomplete=A.incomplete; /* reference tokenizes empty */
+  const winner=incomplete?null:(Math.abs(A.f1-B.f1)<1e-9?"tie":(A.f1>B.f1?"A":"B"));
+  return{i,id:c._id,c,A,B,winner,incomplete};
+ });
+ const complete=scored.filter(s=>!s.incomplete);
+ const avg=(arr,f)=>{const v=arr.map(f).filter(x=>x!=null&&isFinite(x));
+  return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
+ const latStats=k=>{
+  let sum=0,n=0,invalid=0;
+  for(const s of complete){const p=parseNonNeg(s.c[k]);
+   if(p.invalid)invalid++;else if(p.present){sum+=p.value;n++}}
+  return{avg:n?sum/n:null,n,invalid,total:complete.length};
+ };
+ const agg={
+  n:cases.length,complete:complete.length,incomplete:scored.length-complete.length,
+  sampleCount:cases.filter(c=>c._sample).length,
+  levSkipped:complete.reduce((s,x)=>s+(x.A.levSkipped?1:0)+(x.B.levSkipped?1:0),0),
+  f1A:avg(complete,s=>s.A.f1),f1B:avg(complete,s=>s.B.f1),
+  rougeLA:avg(complete,s=>s.A.rougeL),rougeLB:avg(complete,s=>s.B.rougeL),
+  bleuA:avg(complete,s=>s.A.bleu),bleuB:avg(complete,s=>s.B.bleu),
+  levA:avg(complete,s=>s.A.levSim),levB:avg(complete,s=>s.B.levSim),
+  exactA:avg(complete,s=>s.A.exact),exactB:avg(complete,s=>s.B.exact),
+  winsA:complete.filter(s=>s.winner==="A").length,
+  winsB:complete.filter(s=>s.winner==="B").length,
+  ties:complete.filter(s=>s.winner==="tie").length,
+  latA:latStats("latencyA"),latB:latStats("latencyB"),
+  passA:complete.length&&st.thresholdsValid?complete.filter(s=>s.A.f1>=st.thrF1).length/complete.length:null,
+  passB:complete.length&&st.thresholdsValid?complete.filter(s=>s.B.f1>=st.thrF1).length/complete.length:null
+ };
+ const pct2=v=>(v*100).toFixed(2)+"%";
+ const gateFor=(f1,exact,lat)=>{
+  const L=t();
+  if(!st.thresholdsValid)
+   return{pass:null,state:"invalid",reasons:[{ok:false,txt:L.gInvalidThr}]};
+  if(!complete.length)return{pass:null,state:"nodata",reasons:[]};
+  const reasons=[];let pass=true;
+  const okF=f1>=st.thrF1;pass=pass&&okF;
+  reasons.push({ok:okF,txt:L.gF1(fmt(f1,4),fmt(st.thrF1,4),okF)});
+  const okE=exact*100>=st.thrExact;pass=pass&&okE;
+  reasons.push({ok:okE,txt:L.gExact(pct2(exact),st.thrExact.toFixed(2),okE)});
+  if(st.thrLat===0)reasons.push({ok:null,txt:L.gLatSkipZero});
+  else if(lat.avg!=null){const okL=lat.avg<=st.thrLat;pass=pass&&okL;
+   reasons.push({ok:okL,txt:L.gLat(lat.avg.toFixed(1),st.thrLat.toFixed(1),okL)+L.gLatCov(lat.n,lat.total,lat.invalid)});}
+  else if(lat.invalid>0)reasons.push({ok:null,txt:L.gLatSkipInvalid(lat.invalid)});
+  else reasons.push({ok:null,txt:L.gLatSkipNone});
+  return{pass,state:pass?"pass":"fail",reasons};
+ };
+ agg.gateA=gateFor(agg.f1A,agg.exactA,agg.latA);
+ agg.gateB=gateFor(agg.f1B,agg.exactB,agg.latB);
+ return{scored,complete,agg,st};
+}
+let current=null;
+
+function kpi(lab,val,note){return`<div class="kpi"><div class="lab">${esc(lab)}</div><div class="val">${val}</div>${note?`<div class="note">${esc(note)}</div>`:""}</div>`}
+function pair(a,b,f){return`<span class="va">${f(a)}</span> <span style="color:var(--mut)">/</span> <span class="vb">${f(b)}</span>`}
+function animateFills(){
+ const set=()=>$$(".fill[data-w]").forEach(el=>{el.style.width=el.dataset.w+"%"});
+ if(window.requestAnimationFrame)requestAnimationFrame(()=>requestAnimationFrame(set));
+ else setTimeout(set,0);
+}
+function renderDashboard(){
+ const{agg}=current,L=t();
+ const gateBadge=g=>g.state==="invalid"?L.invalid:(g.pass==null?"—":(g.pass?L.pass:L.fail));
+ const caseNotes=[];
+ if(agg.sampleCount)caseNotes.push(`${L.sampleNote}: ${agg.sampleCount}/${agg.n}`);
+ if(agg.incomplete)caseNotes.push(L.incompleteNote(agg.incomplete));
+ const latInvalid=agg.latA.invalid+agg.latB.invalid;
+ $("#kpis").innerHTML=[
+  kpi(L.kCases,String(agg.n),caseNotes.join(" · ")),
+  kpi(L.kF1,pair(agg.f1A,agg.f1B,v=>fmt(v))),
+  kpi(L.kRougeL,pair(agg.rougeLA,agg.rougeLB,v=>fmt(v))),
+  kpi(L.kExact,pair(agg.exactA,agg.exactB,pct)),
+  kpi(L.kBleu,pair(agg.bleuA,agg.bleuB,v=>fmt(v))),
+  kpi(L.kLev,pair(agg.levA,agg.levB,v=>fmt(v)),agg.levSkipped?L.levSkippedNote(agg.levSkipped):""),
+  kpi(L.kWins,`${agg.winsA} / ${agg.winsB} / ${agg.ties}`),
+  kpi(L.kLat,pair(agg.latA.avg,agg.latB.avg,v=>v==null?"—":v.toFixed(1)),
+    [agg.latA.avg==null&&agg.latB.avg==null?L.noLat:`A: ${L.latNote(agg.latA.n)} · B: ${L.latNote(agg.latB.n)}`,
+     latInvalid?L.latInvalidNote(latInvalid):""].filter(Boolean).join(" · ")),
+  kpi(L.kPass,pair(agg.passA,agg.passB,pct),
+    current.st.thresholdsValid?L.passNote(fmt(current.st.thrF1,4)):L.invalid),
+  kpi(L.kGate,`${gateBadge(agg.gateA)} / ${gateBadge(agg.gateB)}`)
+ ].join("");
+ const legend=`<span><span class="dot" style="background:var(--a)"></span>A</span><span><span class="dot" style="background:var(--b)"></span>B</span>`;
+ $("#legend1").innerHTML=legend;$("#legend2").innerHTML=legend;
+ const metrics=[["F1",agg.f1A,agg.f1B],["ROUGE-L",agg.rougeLA,agg.rougeLB],["BLEU (≤4)",agg.bleuA,agg.bleuB],
+  ["Exact Match",agg.exactA,agg.exactB],["Levenshtein",agg.levA,agg.levB]];
+ $("#metricChart").innerHTML=agg.complete?metrics.map(([name,a,b])=>`
+  <div class="gbar"><div class="glab"><span>${esc(name)}</span><span>${fmt(a)} / ${fmt(b)}</span></div>
+  <div class="track"><div class="fill fa" data-w="${(a||0)*100}" style="width:0"></div></div>
+  <div class="track"><div class="fill fb" data-w="${(b||0)*100}" style="width:0"></div></div></div>`).join("")
+  :`<div class="empty">${esc(L.emptyCases)}</div>`;
+ $("#caseChart").innerHTML=agg.complete?current.complete.map(s=>`
+  <div class="gbar"><div class="glab"><span>${esc(L.caseN)} ${s.i+1}</span><span>${fmt(s.A.f1)} / ${fmt(s.B.f1)}</span></div>
+  <div class="track"><div class="fill fa" data-w="${s.A.f1*100}" style="width:0"></div></div>
+  <div class="track"><div class="fill fb" data-w="${s.B.f1*100}" style="width:0"></div></div></div>`).join("")
+  :`<div class="empty">${esc(L.emptyCases)}</div>`;
+ animateFills();
+ const total=Math.max(1,agg.winsA+agg.winsB+agg.ties),C=2*Math.PI*52;
+ const seg=(v,off,color)=>`<circle cx="69" cy="69" r="52" stroke="${color}" stroke-dasharray="${v/total*C} ${C}" stroke-dashoffset="${-off/total*C}"/>`;
+ $("#donutBox").innerHTML=`<div class="donutWrap">
+  <svg viewBox="0 0 138 138" role="img" aria-label="${esc(L.chartWins)}">
+   <circle cx="69" cy="69" r="52" stroke="rgba(255,255,255,.09)" stroke-dasharray="${C} 0"/>
+   ${agg.complete?seg(agg.winsA,0,"#22d3ee")+seg(agg.winsB,agg.winsA,"#f472b6")+seg(agg.ties,agg.winsA+agg.winsB,"#94a3b8"):""}
+  </svg>
+  <div class="donutLegend">
+   <div><span class="dot" style="background:var(--a)"></span>${esc(L.winsA)}: <b>${agg.winsA}</b></div>
+   <div><span class="dot" style="background:var(--b)"></span>${esc(L.winsB)}: <b>${agg.winsB}</b></div>
+   <div><span class="dot" style="background:#94a3b8"></span>${esc(L.ties)}: <b>${agg.ties}</b></div>
+   ${agg.incomplete?`<div>${esc(L.incompleteNote(agg.incomplete))}</div>`:""}
+  </div></div>`;
+ const gateHtml=(title,g)=>`<div class="gate"><h3><span>${esc(title)}</span>
+   ${g.state==="invalid"?`<span class="badge invalid">${esc(L.invalid)}</span>`
+     :g.pass==null?`<span class="badge tie">${esc(L.noData)}</span>`
+     :`<span class="badge ${g.pass?"pass":"fail"}">${esc(g.pass?L.pass:L.fail)}</span>`}</h3>
+   <ul>${g.reasons.map(r=>`<li class="${r.ok==null?"":r.ok?"ok":"no"}">${esc(r.txt)}</li>`).join("")}</ul></div>`;
+ $("#gateGrid").innerHTML=gateHtml(L.gateA,agg.gateA)+gateHtml(L.gateB,agg.gateB);
+ const gateKey=agg.gateA.state+"/"+agg.gateB.state;
+ if(!agg.complete&&agg.gateA.state!=="invalid")lastGateKey="";
+ else if(gateKey!==lastGateKey){
+  lastGateKey=gateKey;
+  logEvent("logGate",agg.gateA.state,agg.gateB.state);
+ }
+}
+function caseBadgeHtml(s){
+ const L=t();
+ if(!s)return"";
+ if(s.incomplete)return`<span class="badge incomplete">${esc(L.incomplete)}</span>`;
+ return`<span class="badge ${s.winner}">${esc(L.winner)}: ${s.winner==="tie"?esc(L.tie):s.winner} · F1 ${fmt(s.A.f1)}/${fmt(s.B.f1)}</span>`;
+}
+function renderCases(){
+ const L=t();
+ if(!cases.length){$("#caseList").innerHTML=`<div class="empty" style="margin-top:14px">${esc(L.emptyCases)}</div>`;return}
+ $("#caseList").innerHTML=cases.map((c,i)=>{
+  ensureCase(c);
+  const s=current.scored[i],n=i+1;
+  const field=(lab,f,val,color)=>`<div><label class="f"${color?` style="color:${color}"`:""}>${esc(lab)}</label><textarea dir="auto" data-f="${f}" aria-label="${esc(L.fieldOf(lab,n))}">${esc(val)}</textarea></div>`;
+  const latField=(lab,f,val)=>`<div><label class="f">${esc(lab)}</label><input type="text" inputmode="decimal" dir="auto" data-f="${f}" aria-label="${esc(L.fieldOf(lab,n))}" value="${esc(val)}"></div>`;
+  return`<div class="caseCard" data-i="${i}" data-id="${c._id}">
+   <div class="caseHead"><b>${esc(L.caseN)} ${n}</b>${caseBadgeHtml(s)}
+    ${c._sample?`<span class="badge tie">${esc(L.sampleNote)}</span>`:""}
+    <button class="btn small danger" type="button" data-del="${i}" aria-label="${esc(L.delOf(n))}">🗑 ${esc(L.del)}</button></div>
+   <div class="grid2">
+    ${field(L.fInput,"input",c.input)}${field(L.fExpected,"expected",c.expected)}
+    ${field(L.fOutA,"outputA",c.outputA,"#a5f3fc")}${field(L.fOutB,"outputB",c.outputB,"#fbcfe8")}
+   </div>
+   <div class="latRow">${latField(L.fLatA,"latencyA",c.latencyA)}${latField(L.fLatB,"latencyB",c.latencyB)}</div>
+  </div>`;
+ }).join("");
+ $$("#caseList textarea,#caseList input").forEach(el=>{
+  el.addEventListener("input",()=>{
+   const card=el.closest(".caseCard"),i=+card.dataset.i,f=el.dataset.f;
+   cases[i][f]=el.value; /* raw; latency validated in compute */
+   if(cases[i]._sample)cases[i]._sample=false; /* edited sample = user's own case */
+   scheduleRefresh(false,()=>{
+    const s=current.scored[i],badge=card.querySelector(".badge");
+    if(badge&&s){const tmp=document.createElement("div");tmp.innerHTML=caseBadgeHtml(s);
+     badge.replaceWith(tmp.firstChild)}
+   });
+  });
+ });
+ $$("#caseList [data-del]").forEach(btn=>btn.addEventListener("click",()=>{
+  const i=+btn.dataset.del,id=cases[i]._id;
+  cases.splice(i,1);expanded.delete(id);
+  logEvent("logDel",i+1);refresh(true);
+  const dels=$$("#caseList [data-del]");
+  (dels[Math.min(i,dels.length-1)]||$("#addCase")).focus();
+ }));
+}
+function detailHtml(s){
+ const L=t();
+ if(s.incomplete)return`<div>${esc(L.incompleteCase)}</div>
+  <div><b>${esc(L.dToks)}:</b> A=${s.A.hypTokens}/${s.A.refTokens} · B=${s.B.hypTokens}/${s.B.refTokens}</div>`;
+ const row=(lab,a,b,f)=>`<div><b>${esc(lab)}:</b> A=${esc(f(a))} · B=${esc(f(b))}</div>`;
+ return`<div class="grid2">
+  <div>${row(L.dPrec,s.A.precision,s.B.precision,v=>fmt(v))}${row(L.dRec,s.A.recall,s.B.recall,v=>fmt(v))}
+  ${row(L.dR1,s.A.rouge1,s.B.rouge1,v=>fmt(v))}${row(L.dR2,s.A.rouge2,s.B.rouge2,v=>fmt(v))}</div>
+  <div>${row(L.dLen,s.A.lenRatio,s.B.lenRatio,v=>fmt(v,2))}
+  <div><b>${esc(L.dContains)}:</b> A=${s.A.contains?esc(L.yes):esc(L.no)} · B=${s.B.contains?esc(L.yes):esc(L.no)}</div>
+  <div><b>${esc(L.dToks)}:</b> A=${s.A.hypTokens}/${s.A.refTokens} · B=${s.B.hypTokens}/${s.B.refTokens}</div>
+  ${(s.A.levSkipped||s.B.levSkipped)?`<div>${esc(L.levSkippedNote((s.A.levSkipped?1:0)+(s.B.levSkipped?1:0)))}</div>`:""}
+  </div></div>`;
+}
+function renderResults(){
+ const L=t();
+ if(!cases.length){$("#resultsBox").innerHTML=`<div class="empty">${esc(L.emptyResults)}</div>`;return}
+ let rows=[...current.scored];
+ const sort=$("#sortSel").value;
+ const diff=s=>s.incomplete?-1:Math.abs(s.A.f1-s.B.f1);
+ if(sort==="diff")rows.sort((x,y)=>diff(y)-diff(x));
+ if(sort==="f1a")rows.sort((x,y)=>(y.incomplete?-1:y.A.f1)-(x.incomplete?-1:x.A.f1));
+ if(sort==="f1b")rows.sort((x,y)=>(y.incomplete?-1:y.B.f1)-(x.incomplete?-1:x.B.f1));
+ const lat=v=>{const p=parseNonNeg(v);
+  return p.invalid?L.invalid:(p.present?String(Math.round(p.value)):"—")};
+ const cell=(s,f)=>s.incomplete?"— / —":`${f(s.A)} / ${f(s.B)}`;
+ $("#resultsBox").innerHTML=`<div class="tableWrap"><table><thead><tr>
+  <th>${esc(L.thCase)}</th><th>${esc(L.thWinner)}</th><th class="num">${esc(L.thF1)}</th>
+  <th class="num">${esc(L.thRougeL)}</th><th class="num">${esc(L.thBleu)}</th>
+  <th class="num">${esc(L.thExact)}</th><th class="num">${esc(L.thLev)}</th>
+  <th class="num">${esc(L.thLat)}</th><th>${esc(L.thDetail)}</th></tr></thead><tbody>
+  ${rows.map(s=>`<tr>
+   <td><b>${s.i+1}</b><div class="mono" dir="auto" style="color:var(--mut);max-width:230px">${esc(String(s.c.input).slice(0,90))}</div></td>
+   <td>${s.incomplete?`<span class="badge incomplete">${esc(L.incomplete)}</span>`
+     :`<span class="badge ${s.winner}">${s.winner==="tie"?esc(L.tie):s.winner}</span>`}</td>
+   <td class="num">${cell(s,m=>fmt(m.f1))}</td>
+   <td class="num">${cell(s,m=>fmt(m.rougeL))}</td>
+   <td class="num">${cell(s,m=>fmt(m.bleu))}</td>
+   <td class="num">${cell(s,m=>m.exact)}</td>
+   <td class="num">${cell(s,m=>fmt(m.levSim))}</td>
+   <td class="num">${lat(s.c.latencyA)} / ${lat(s.c.latencyB)}</td>
+   <td><button class="btn small" type="button" data-exp="${s.id}" aria-expanded="${expanded.has(s.id)}" aria-label="${esc(L.detailOf(s.i+1))}">${esc(expanded.has(s.id)?L.hideBtn:L.detailBtn)}</button></td></tr>
+   ${expanded.has(s.id)?`<tr class="detailRow"><td colspan="9">${detailHtml(s)}</td></tr>`:""}`).join("")}
+  </tbody></table></div>`;
+ $$("#resultsBox [data-exp]").forEach(btn=>btn.addEventListener("click",()=>{
+  const id=+btn.dataset.exp;
+  expanded.has(id)?expanded.delete(id):expanded.add(id);
+  renderResults();
+  const again=$(`#resultsBox [data-exp="${id}"]`);if(again)again.focus();
+ }));
+}
+function renderTemplate(){
+ const L=t(),tpl=$("#tplText").value,raw=$("#tplVars").value.trim();
+ const vars=Object.create(null);let err=false;
+ const malformed=[],nonScalar=[];
+ const put=(k,v)=>{
+  if(v!==null&&typeof v==="object"){nonScalar.push(k);vars[k]=JSON.stringify(v)}
+  else vars[k]=v;
+ };
+ if(raw.startsWith("{")||raw.startsWith("[")){
+  try{const parsed=JSON.parse(raw);
+   if(typeof parsed!=="object"||parsed===null||Array.isArray(parsed))err=true;
+   else for(const k of Object.keys(parsed))put(k,parsed[k]);
+  }catch(_){err=true}
+ }else if(raw){
+  raw.split(/\n/).forEach(line=>{
+   if(!line.trim())return;
+   const m=line.match(/^\s*([^=]+?)\s*=\s*(.*)$/);
+   if(m&&m[1].trim())vars[m[1].trim()]=m[2];
+   else malformed.push(line.trim());
+  });
+ }
+ const varRe=/\{\{\s*([\p{L}\p{N}_.-]+)\s*\}\}/gu;
+ const used=[...new Set([...tpl.matchAll(varRe)].map(m=>m[1]))];
+ const missing=used.filter(v=>!Object.hasOwn(vars,v));
+ const unused=Object.keys(vars).filter(k=>!used.includes(k));
+ const rendered=tpl.replace(varRe,(m,v)=>Object.hasOwn(vars,v)?String(vars[v]):m);
+ $("#tplOut").textContent=rendered;
+ const words=rendered.trim()?rendered.trim().split(/\s+/).length:0;
+ lastTemplate={used,missing,unused,malformed,nonScalar,rendered,err};
+ $("#tplStats").innerHTML=
+  (err?`<span style="color:#fecdd3"><b>${esc(L.tplParseErr)}</b></span>`:"")+
+  (malformed.length?`<span style="color:#fecdd3">${esc(L.tplMalformed)}: <b>${esc(malformed.join(" | "))}</b></span>`:"")+
+  (nonScalar.length?`<span>${esc(L.tplNonScalar)}: <b>${esc(nonScalar.join(", "))}</b></span>`:"")+
+  `<span>${esc(L.tplVarsUsed)}: <b>${used.length?esc(used.join(", ")):"0"}</b></span>`+
+  `<span>${esc(L.tplMissing)}: <b style="color:${missing.length?"#fecdd3":"inherit"}">${missing.length?esc(missing.join(", ")):esc(L.tplNone)}</b></span>`+
+  `<span>${esc(L.tplUnused)}: <b>${unused.length?esc(unused.join(", ")):esc(L.tplNone)}</b></span>`+
+  `<span>${esc(L.tplChars)}: <b>${[...rendered].length}</b></span>`+
+  `<span>${esc(L.tplWords)}: <b>${words}</b></span>`+
+  `<span>${esc(L.tplTok)}: <b>≈${approxTokens(rendered)}</b></span>`;
+ return lastTemplate;
+}
+function computeCost(){
+ const p=id=>parseNonNeg($(id).value);
+ const prices={aIn:p("#priceAIn"),aOut:p("#priceAOut"),bIn:p("#priceBIn"),bOut:p("#priceBOut")};
+ const valid=Object.values(prices).every(x=>x.present&&!x.invalid);
+ const inTok=cases.reduce((s,c)=>s+approxTokens(c.input),0);
+ const outA=cases.reduce((s,c)=>s+approxTokens(c.outputA),0);
+ const outB=cases.reduce((s,c)=>s+approxTokens(c.outputB),0);
+ return{valid,inTok,outA,outB,
+  costA:valid?inTok/1e6*prices.aIn.value+outA/1e6*prices.aOut.value:null,
+  costB:valid?inTok/1e6*prices.bIn.value+outB/1e6*prices.bOut.value:null};
+}
+function moneyFmt(v){
+ if(v==null||!isFinite(v))return"—";
+ if(v!==0&&Math.abs(v)<0.000001)return"$"+v.toExponential(2);
+ return"$"+v.toFixed(6);
+}
+function renderCost(){
+ const L=t(),c=computeCost();
+ let verdict="";
+ if(!c.valid)verdict=`<span style="color:#fecdd3"><b>${esc(L.costInvalid)}</b></span>`;
+ else if(cases.length){
+  const diff=Math.abs(c.costA-c.costB);
+  verdict=diff<0.0000005
+   ?`<span><b>${esc(L.costEqual)}</b></span>`
+   :`<span><b>${esc(L.cheaper(c.costA<c.costB?"A":"B",moneyFmt(diff).slice(1)))}</b></span>`;
+ }
+ $("#costStats").innerHTML=
+  `<span>${esc(L.costToks)}: <b>≈${c.inTok} / A≈${c.outA} · B≈${c.outB}</b></span>`+
+  `<span>${esc(L.costTotalA)}: <b style="color:var(--a)">${moneyFmt(c.costA)}</b></span>`+
+  `<span>${esc(L.costTotalB)}: <b style="color:var(--b)">${moneyFmt(c.costB)}</b></span>`+
+  `<span>${esc(L.costPerA)}: <b>${cases.length&&c.costA!=null?moneyFmt(c.costA/cases.length):"—"}</b></span>`+
+  `<span>${esc(L.costPerB)}: <b>${cases.length&&c.costB!=null?moneyFmt(c.costB/cases.length):"—"}</b></span>`+verdict;
+}
+function refresh(rerenderCases){
+ current=computeAll();
+ const{agg}=current,L=t(),banner=$("#sampleBanner");
+ banner.className="banner"+(agg.sampleCount?" show":"");
+ banner.textContent=agg.sampleCount===agg.n&&agg.n?L.sampleBanner
+  :agg.sampleCount?L.sampleBannerMixed(agg.sampleCount,agg.n):"";
+ renderDashboard();renderResults();renderCost();
+ if(rerenderCases)renderCases();
+}
+let refreshTimer=null;
+function scheduleRefresh(rerenderCases,after){
+ clearTimeout(refreshTimer);
+ refreshTimer=setTimeout(()=>{refresh(rerenderCases);if(after)after()},150);
+}
+function download(name,content,type){
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function confirmReplaceIfNeeded(){
+ if(!cases.some(c=>!c._sample))return true;
+ try{return confirm(t().confirmReplace)}catch(_){return true}
+}
+function importCSVText(text){
+ const L=t(),parsed=parseCSVFull(text);
+ if(parsed.error){const m=L.importWarn[parsed.error]||L.logImportErr;
+  logEvent("logImportErr");alert(m);return}
+ const{ cases:imported,error,warnings}=rowsToCases(parsed.rows);
+ if(error||!imported.length){const m=L.importWarn[error]||L.logImportErr;
+  logEvent("logImportErr");alert(m);return}
+ if(!confirmReplaceIfNeeded())return;
+ cases=imported.map(c=>ensureCase({...c,_sample:false}));
+ expanded.clear();lastGateKey="";
+ logEvent("logImport",imported.length);refresh(true);
+ if(warnings.length){
+  const msgs=warnings.map(w=>{
+   const f=L.importWarn[w.code];
+   return typeof f==="function"?f(w.fields||w.cols||w.count,w.cap):f;
+  });
+  alert(msgs.join("\n"));
+ }
+}
+
+function applyLang(){
+ const L=t();
+ document.documentElement.lang=lang;document.documentElement.dir=L.dir;
+ $$("[data-i18n]").forEach(el=>{const k=el.dataset.i18n;if(typeof L[k]==="string")el.textContent=L[k]});
+ $("#langBtnTxt").textContent=lang==="ar"?"English":"العربية";
+ $("#addCase").textContent=L.addCase;$("#loadSample").textContent=L.loadSample;
+ $("#clearAll").textContent=L.clearAll;$("#exportCases").textContent=L.exportCases;
+ $("#exportCsv").textContent=L.exportCsv;$("#exportJson").textContent=L.exportJson;
+ $("#importPaste").textContent=L.importPaste;
+ const opts={orig:L.sortOrig,diff:L.sortDiff,f1a:L.sortF1a,f1b:L.sortF1b};
+ $$("#sortSel option").forEach(o=>o.textContent=opts[o.value]);
+ $("#docBox").innerHTML=L.doc;
+ $("#sabName").textContent=lang==="ar"?"صابونة AI":"Sabouna AI";
+ $("#sabSub").textContent=L.sabSub;$("#sabInput").placeholder=L.sabPh;
+ $("#sabInput").setAttribute("aria-label",lang==="ar"?"اسأل صابونة AI":"Ask Sabouna AI");
+ $("#sabBtn").setAttribute("aria-label",L.sabOpen);
+ $("#sabPanel").setAttribute("aria-label",L.sabPanelLab);
+ $("#sabClose").setAttribute("aria-label",L.sabClose);
+ $("#sabSend").textContent=L.send;
+ $("#sabQuick").innerHTML=L.quick.map(q=>`<button type="button">${esc(q)}</button>`).join("");
+ $$("#sabQuick button").forEach(b=>b.addEventListener("click",()=>askSab(b.textContent)));
+ if(!tplModified){$("#tplText").value=L.tplDefault;$("#tplVars").value=L.tplVarsDefault}
+ const greet=$("#sabMsgs .msg.greeting");
+ if(greet&&$("#sabMsgs").children.length===1)greet.textContent=L.sabHello;
+ renderLog();
+ refresh(true);renderTemplate();
+}
+$("#langBtn").addEventListener("click",()=>{
+ lang=lang==="ar"?"en":"ar";applyLang();logEvent("logLang");
+});
+$("#addCase").addEventListener("click",()=>{
+ cases.push(ensureCase({input:"",expected:"",outputA:"",outputB:"",latencyA:"",latencyB:"",_sample:false}));
+ logEvent("logAdd");refresh(true);
+ const cards=$$("#caseList .caseCard");const last=cards[cards.length-1];
+ if(last){last.scrollIntoView({behavior:reducedMotion.matches?"auto":"smooth",block:"center"});
+  last.querySelector("textarea").focus()}
+});
+$("#loadSample").addEventListener("click",()=>{
+ if(!confirmReplaceIfNeeded())return;
+ cases=JSON.parse(JSON.stringify(SAMPLE)).map(c=>ensureCase({...c,_sample:true}));
+ expanded.clear();lastGateKey="";
+ logEvent("logSample");refresh(true);
+});
+$("#clearAll").addEventListener("click",()=>{
+ if(!confirmReplaceIfNeeded())return;
+ cases=[];expanded.clear();lastGateKey="";
+ logEvent("logClear");refresh(true);
+});
+$("#importPaste").addEventListener("click",()=>importCSVText($("#csvPaste").value));
+$("#csvFile").addEventListener("change",e=>{
+ const f=e.target.files[0];if(!f)return;
+ f.text().then(importCSVText).catch(()=>{logEvent("logImportErr");alert(t().logImportErr)});
+ e.target.value="";
+});
+$("#exportCases").addEventListener("click",()=>{
+ const head="input,expected,output_a,output_b,latency_a,latency_b,synthetic_sample";
+ const body=cases.map(c=>[c.input,c.expected,c.outputA,c.outputB,c.latencyA,c.latencyB,c._sample?"true":"false"].map(csvEscape).join(",")).join("\n");
+ download("llm-eval-cases.csv","\uFEFF"+head+"\n"+body,"text/csv;charset=utf-8");
+ logEvent("logExport","cases CSV");
+});
+$("#exportCsv").addEventListener("click",()=>{
+ const head=["case","winner","incomplete","synthetic_sample","f1_a","f1_b","precision_a","precision_b","recall_a","recall_b","rouge1_a","rouge1_b","rouge2_a","rouge2_b","rougeL_a","rougeL_b","bleu_le4_a","bleu_le4_b","exact_a","exact_b","levenshtein_a","levenshtein_b","len_ratio_a","len_ratio_b","contains_a","contains_b","latency_a","latency_b"];
+ const body=current.scored.map(s=>{
+  const m=(f)=>s.incomplete?"":f(s.A),m2=(f)=>s.incomplete?"":f(s.B);
+  return[s.i+1,s.incomplete?"incomplete":s.winner,s.incomplete?"true":"false",s.c._sample?"true":"false",
+   m(x=>x.f1),m2(x=>x.f1),m(x=>x.precision),m2(x=>x.precision),m(x=>x.recall),m2(x=>x.recall),
+   m(x=>x.rouge1),m2(x=>x.rouge1),m(x=>x.rouge2),m2(x=>x.rouge2),m(x=>x.rougeL),m2(x=>x.rougeL),
+   m(x=>x.bleu),m2(x=>x.bleu),m(x=>x.exact),m2(x=>x.exact),
+   m(x=>x.levSim??""),m2(x=>x.levSim??""),m(x=>x.lenRatio??""),m2(x=>x.lenRatio??""),
+   m(x=>x.contains),m2(x=>x.contains),s.c.latencyA,s.c.latencyB]
+   .map(csvEscape).join(",");
+ }).join("\n");
+ download("llm-eval-results.csv","\uFEFF"+head.join(",")+"\n"+body,"text/csv;charset=utf-8");
+ logEvent("logExport","results CSV");
+});
+$("#exportJson").addEventListener("click",()=>{
+ const agg=current.agg;
+ const data={project:"LLM Prompt Evaluation Lab",exportedAt:new Date().toISOString(),
+  syntheticSample:agg.sampleCount>0,syntheticSampleCount:agg.sampleCount,
+  syntheticSampleAll:agg.n>0&&agg.sampleCount===agg.n,
+  settings:current.st,aggregate:agg,
+  cases:current.scored.map(s=>({case:s.i+1,input:s.c.input,expected:s.c.expected,
+   outputA:s.c.outputA,outputB:s.c.outputB,latencyA:s.c.latencyA,latencyB:s.c.latencyB,
+   syntheticSample:!!s.c._sample,incomplete:s.incomplete,
+   winner:s.incomplete?"incomplete":s.winner,
+   metricsA:s.incomplete?null:s.A,metricsB:s.incomplete?null:s.B}))};
+ download("llm-eval-results.json",JSON.stringify(data,null,2),"application/json");
+ logEvent("logExport","results JSON");
+});
+["#thrF1","#thrExact","#thrLat"].forEach(s=>$(s).addEventListener("input",()=>scheduleRefresh(false)));
+$("#foldTeh").addEventListener("input",()=>refresh(false));
+["#priceAIn","#priceAOut","#priceBIn","#priceBOut"].forEach(s=>$(s).addEventListener("input",()=>{
+ clearTimeout(refreshTimer);refreshTimer=setTimeout(renderCost,150)}));
+["#tplText","#tplVars"].forEach(s=>$(s).addEventListener("input",()=>{tplModified=true;renderTemplate()}));
+$("#sortSel").addEventListener("change",renderResults);
+
+/* Sabouna AI — local project/data answers; general questions go to the
+   Sabouna site endpoint. No API key is ever asked for or stored. */
+const sabPanel=$("#sabPanel");let sabOpened=false,sabHistory=[],sabSending=false;
+function setSab(open){sabPanel.hidden=!open;$("#sabBtn").setAttribute("aria-expanded",open);
+ if(open&&!sabOpened){sabOpened=true;const g=addMsg(t().sabHello,"bot");g.classList.add("greeting")}
+ if(open)$("#sabInput").focus()}
+$("#sabBtn").addEventListener("click",()=>setSab(sabPanel.hidden));
+$("#sabClose").addEventListener("click",()=>{setSab(false);$("#sabBtn").focus()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!sabPanel.hidden){setSab(false);$("#sabBtn").focus()}});
+const reducedMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+function moveEyes(e){if(reducedMotion.matches)return;
+ const r=$("#sabBtn").getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ const dx=Math.max(-3.5,Math.min(3.5,(e.clientX-cx)/60)),dy=Math.max(-3,Math.min(3,(e.clientY-cy)/60));
+ $$("#sabBtn .pupil").forEach(p=>p.style.transform=`translate(${dx}px,${dy}px)`);
+}
+document.addEventListener("pointermove",moveEyes);
+document.addEventListener("pointerdown",moveEyes);
+function addMsg(text,who){const d=document.createElement("div");d.className="msg "+who;
+ d.setAttribute("dir","auto");d.textContent=text;
+ $("#sabMsgs").appendChild(d);$("#sabMsgs").scrollTop=1e9;return d}
+function localAnswer(q){
+ const{agg}=current,low=q.toLowerCase(),ar=lang==="ar";
+ const src=agg.sampleCount?(ar?` (تنبيه: ${agg.sampleCount} من ${agg.n} حالة عيّنة اصطناعية للتجربة، ليست قياساً حقيقياً)`:` (note: ${agg.sampleCount} of ${agg.n} cases are the synthetic demo sample, not a real measurement)`):"";
+ const inc=agg.incomplete?(ar?` و${agg.incomplete} حالة ناقصة مستبعدة.`:` ${agg.incomplete} incomplete case(s) excluded.`):"";
+ if(/من الفائز|الفائز الآن|أي نسخة أفضل|اي نسخة افضل|من الأفضل في (التقييم|المقارنة)|who is winning|who is the winner|which (model|variant|prompt|output) is better/.test(low)){
+  if(!agg.complete)return ar?"لا توجد حالات كاملة بعد — أضف حالات بمرجع غير فارغ أو حمّل العيّنة الاصطناعية وسأحسب الفائز من F1 فوراً.":"No complete cases yet — add cases with a non-empty reference or load the synthetic sample and I'll compute the winner from F1 instantly.";
+  const lead=agg.winsA===agg.winsB?(ar?"متعادلان في عدد الانتصارات":"tied on case wins")
+   :(agg.winsA>agg.winsB?"A":"B")+(ar?" متقدم":" is ahead");
+  return ar?`النتيجة الحالية: ${lead} — انتصارات A=${agg.winsA}، B=${agg.winsB}، تعادل=${agg.ties} من ${agg.complete} حالة كاملة. متوسط F1: A=${fmt(agg.f1A)} مقابل B=${fmt(agg.f1B)}.${inc}${src}`
+   :`Current result: ${lead} — A wins=${agg.winsA}, B wins=${agg.winsB}, ties=${agg.ties} of ${agg.complete} complete cases. Avg F1: A=${fmt(agg.f1A)} vs B=${fmt(agg.f1B)}.${inc}${src}`;
+ }
+ if(/متوسط (الدرجات|المقاييس|f1)|أرقام اللوحة|مؤشرات اللوحة|average (scores|metrics|f1)|dashboard (metrics|numbers|averages)/.test(low)){
+  if(!agg.complete)return ar?"اللوحة بلا متوسطات لأن لا حالات كاملة بعد. أضف حالة بمرجع غير فارغ وستظهر.":"No averages yet because there are no complete cases. Add a case with a non-empty reference and they will appear.";
+  return ar?`متوسطاتك من ${agg.complete} حالة كاملة: F1 ‏A=${fmt(agg.f1A)} / B=${fmt(agg.f1B)}، ROUGE-L ‏A=${fmt(agg.rougeLA)} / B=${fmt(agg.rougeLB)}، BLEU (≤4) ‏A=${fmt(agg.bleuA)} / B=${fmt(agg.bleuB)}، Exact Match ‏A=${pct(agg.exactA)} / B=${pct(agg.exactB)}.${inc}${src}`
+   :`Your averages over ${agg.complete} complete cases: F1 A=${fmt(agg.f1A)} / B=${fmt(agg.f1B)}, ROUGE-L A=${fmt(agg.rougeLA)} / B=${fmt(agg.rougeLB)}, BLEU (≤4) A=${fmt(agg.bleuA)} / B=${fmt(agg.bleuB)}, Exact Match A=${pct(agg.exactA)} / B=${pct(agg.exactB)}.${inc}${src}`;
+ }
+ if(/بوابة الانحدار|هل نجحت البوابة|regression gate|gate (pass|fail|status|result)/.test(low)){
+  if(!current.st.thresholdsValid)
+   return ar?"بوابة الانحدار في حالة «غير صالح»: إحدى العتبات فارغة أو ليست رقماً ≥ 0، فلا PASS حتى تصحّحها.":"The regression gate is INVALID: a threshold is empty or not a number ≥ 0, so there is no PASS until you fix it.";
+  if(!agg.complete)return ar?"بوابة الانحدار تحتاج حالات كاملة أولاً؛ بعدها تقارن متوسط F1 وExact Match والزمن بعتباتك.":"The regression gate needs complete cases first; then it compares avg F1, Exact Match and latency against your thresholds.";
+  const g=x=>x.pass?(ar?"ناجح PASS":"PASS"):(ar?"فاشل FAIL":"FAIL");
+  const latNote=current.st.thrLat===0?(ar?" شرط الزمن متخطّى لأن العتبة 0.":" Latency rule skipped (threshold 0).")
+   :(agg.latA.avg==null&&agg.latB.avg==null)
+    ?(ar?" شرط الزمن متخطّى: لا زمن صالح مُدخل.":" Latency rule skipped: no valid latency entered.")
+    :(ar?` تغطية الزمن: A ${agg.latA.n}/${agg.complete}، B ${agg.latB.n}/${agg.complete}.`:` Latency coverage: A ${agg.latA.n}/${agg.complete}, B ${agg.latB.n}/${agg.complete}.`);
+  return ar?`بوابة الانحدار: A=${g(agg.gateA)}، B=${g(agg.gateB)} (عتبة F1=${fmt(current.st.thrF1,4)}، Exact ≥ ${current.st.thrExact.toFixed(2)}٪).${latNote} أسباب كل شرط في قسم البوابة.${inc}${src}`
+   :`Regression gate: A=${g(agg.gateA)}, B=${g(agg.gateB)} (F1 threshold=${fmt(current.st.thrF1,4)}, Exact ≥ ${current.st.thrExact.toFixed(2)}%).${latNote} Per-rule reasons are in the gate section.${inc}${src}`;
+ }
+ if(/rouge|bleu|levenshtein|exact match|f1 (score|metric)|مقاييس التقييم|اشرح (rouge|bleu|f1)/i.test(low))
+  return ar?"باختصار: F1 يوازن دقة توكنات المخرج واستدعاء توكنات المرجع. ROUGE يقيس تداخل الكلمات (1) والأزواج (2) وأطول تتابع مشترك (L). BLEU (≤4) دقة n-gram لـ n حتى min(4، توكنات المخرج) مع عقوبة قِصَر. Exact Match تطابق التوكنات المُطبَّعة موصولة. كلها مقاييس تطابق سطحي لا تقيس الصحة الواقعية — التفاصيل في قسم «كيف تُحسب المقاييس؟»."
+   :"In short: F1 balances output-token precision and reference-token recall. ROUGE measures unigram (1), bigram (2) and longest-common-subsequence (L) overlap. BLEU (≤4) is n-gram precision for n up to min(4, hypothesis tokens) with a brevity penalty. Exact Match is equality of normalized token-joined strings. All are surface-overlap metrics, not factual correctness — see “How are the metrics computed?”";
+ if(/مقدّر الكلفة|كلفة (النموذج|النسخة|التقييم|a|b)|سعر المليون توكن|cost estimator|cost of (the )?(model|variant|evaluation|a|b)|price per (1m|million) tokens/.test(low)){
+  const c=computeCost();
+  if(!c.valid)return ar?"أحد أسعار الكلفة فارغ/سالب/غير صالح، فالكلفة غير محسوبة الآن. صحّح الأسعار (القيم الافتراضية أمثلة فقط).":"A cost price is empty/negative/invalid, so cost is not computed right now. Fix the prices (defaults are example values only).";
+  return ar?`كلفتك التقديرية الحالية من أسعارك وتوكنات تقريبية (أحرف÷4): A=${moneyFmt(c.costA)} وB=${moneyFmt(c.costB)} لكل الحالات (${agg.n})، توكنات إدخال ≈${c.inTok} وإخراج A≈${c.outA} / B≈${c.outB}. تقدير تخطيط فقط.${src}`
+   :`Your current estimated cost from your prices and approximate tokens (chars/4): A=${moneyFmt(c.costA)}, B=${moneyFmt(c.costB)} for all ${agg.n} case(s); input tokens ≈${c.inTok}, output A≈${c.outA} / B≈${c.outB}. Planning estimate only.${src}`;
+ }
+ if(/قالب البرومبت|متغيرات القالب|prompt template|template variables/.test(low)){
+  const tp=lastTemplate||renderTemplate();
+  return ar?`قالبك الحالي: متغيرات مستخدمة ${tp.used.length?tp.used.join(", "):"لا شيء"}، ناقصة ${tp.missing.length?tp.missing.join(", "):"لا شيء"}، غير مستخدمة ${tp.unused.length?tp.unused.join(", "):"لا شيء"}، والناتج ${[...tp.rendered].length} حرفاً (≈${approxTokens(tp.rendered)} توكن تقريبي).`
+   :`Your current template: variables used ${tp.used.length?tp.used.join(", "):"none"}, missing ${tp.missing.length?tp.missing.join(", "):"none"}, unused ${tp.unused.length?tp.unused.join(", "):"none"}; rendered output is ${[...tp.rendered].length} characters (≈${approxTokens(tp.rendered)} approximate tokens).`;
+ }
+ if(/متوسط الزمن|زمن الاستجابة (الحالي|للحالات)|average latency|latency (average|of (the )?cases)/.test(low)){
+  const f=x=>x.avg==null?"—":x.avg.toFixed(1);
+  return ar?`متوسط زمن الاستجابة من الحالات الكاملة: A=${f(agg.latA)} ms (تغطية ${agg.latA.n}/${agg.complete})، B=${f(agg.latB)} ms (تغطية ${agg.latB.n}/${agg.complete}).${src}`
+   :`Average latency over complete cases: A=${f(agg.latA)} ms (coverage ${agg.latA.n}/${agg.complete}), B=${f(agg.latB)} ms (coverage ${agg.latB.n}/${agg.complete}).${src}`;
+ }
+ if(/كيف أستخدم (المختبر|المشروع|الأداة)|شلون أستخدم (المختبر|المشروع)|how (do i|to) use (this|the) (lab|project|tool)|استيراد csv|import (a )?csv|csv headers|ترويسات csv/.test(low))
+  return ar?"أضف حالات (مدخل، متوقع، مخرج A، مخرج B) أو استورد CSV بترويسات input,expected,output_a,output_b,latency_a,latency_b — الاستيراد يستبدل الحالات الحالية. راقب لوحة التحكم والبوابة، ثم صدّر النتائج CSV/JSON. حالاتك تبقى على جهازك."
+   :"Add cases (input, expected, output A, output B) or import CSV with headers input,expected,output_a,output_b,latency_a,latency_b — import replaces the current cases. Watch the dashboard and gate, then export results CSV/JSON. Your cases stay on your device.";
+ if(/شنو هذا المشروع|ما هذا المشروع|what is this (project|lab|tool)|what does this (project|lab|tool) do/.test(low))
+  return ar?`هذا مختبر تقييم نماذج اللغة والبرومبتات من المبرمج مرتضى: يقارن نسختين A/B على حالاتك بمقاييس حقيقية محسوبة محلياً (F1، ROUGE، BLEU (≤4)، Exact، Levenshtein)، مع بوابة انحدار ومختبر قوالب ومقدّر كلفة تقريبي. عندك الآن ${agg.n} حالة (${agg.complete} كاملة).${src}`
+   :`This is Programmer Mortada's LLM Prompt Evaluation Lab: it compares variants A/B on your cases with real locally-computed metrics (F1, ROUGE, BLEU (≤4), Exact, Levenshtein), plus a regression gate, template tester and approximate cost estimator. You currently have ${agg.n} case(s) (${agg.complete} complete).${src}`;
+ if(/كم حالة|عدد الحالات|how many cases/.test(low))
+  return ar?`عندك ${agg.n} حالة (${agg.complete} كاملة، ${agg.incomplete} ناقصة مستبعدة).${src}`
+   :`You have ${agg.n} case(s) (${agg.complete} complete, ${agg.incomplete} incomplete excluded).${src}`;
+ return null;
+}
+async function askSab(q){
+ q=(q||"").trim();if(!q||sabSending)return;
+ addMsg(q,"me");$("#sabInput").value="";
+ const local=localAnswer(q);
+ if(local){addMsg(local,"bot");
+  sabHistory.push({role:"user",content:q},{role:"assistant",content:local});
+  sabHistory=sabHistory.slice(-10);return}
+ sabSending=true;$("#sabSend").disabled=true;
+ const typing=addMsg(lang==="ar"?"صابونة تفكّر…":"Sabouna is thinking…","bot typing");
+ const ctrl=new AbortController();
+ const timer=setTimeout(()=>ctrl.abort(),20000);
+ try{
+  const res=await fetch("https://sabouna-ai-production.up.railway.app/api/assistant/chat",{method:"POST",
+   headers:{"Content-Type":"application/json"},signal:ctrl.signal,
+   body:JSON.stringify({message:q,project:"LLM Prompt Evaluation Lab",lang,history:sabHistory.slice(-10)})});
+  const data=await res.json().catch(()=>({}));
+  typing.remove();
+  if(res.ok&&data.reply){addMsg(data.reply,"bot");
+   sabHistory.push({role:"user",content:q},{role:"assistant",content:data.reply});
+   sabHistory=sabHistory.slice(-10)}
+  else addMsg(data.error||(lang==="ar"?"خدمة صابونة العامة غير متاحة حالياً — اسألني عن الفائز ومتوسطاتك وبوابة الانحدار والمقاييس وسأجيب محلياً.":"Sabouna's general service is unavailable right now — ask me about the winner, your averages, the regression gate or the metrics and I'll answer locally."),"bot");
+ }catch(_){typing.remove();
+  addMsg(lang==="ar"?"تعذّر الوصول لخدمة صابونة العامة حالياً (أو انتهت مهلة 20 ثانية) — أسئلة المشروع وبياناتك أجيبها محلياً فوراً.":"Couldn't reach Sabouna's general service right now (or the 20s timeout hit) — project and data questions I answer locally instantly.","bot")}
+ finally{clearTimeout(timer);sabSending=false;$("#sabSend").disabled=false}
+}
+$("#sabSend").addEventListener("click",()=>askSab($("#sabInput").value));
+$("#sabInput").addEventListener("keydown",e=>{if(e.key==="Enter")askSab(e.target.value)});
+
+/* Init: start with the clearly-labelled synthetic sample so the dashboard
+   is visibly alive; user can clear it and enter real cases. */
+(function init(){
+ $("#tplText").value=T.ar.tplDefault;$("#tplVars").value=T.ar.tplVarsDefault;
+ cases=JSON.parse(JSON.stringify(SAMPLE)).map(c=>ensureCase({...c,_sample:true}));
+ logEvent("logInit");logEvent("logSample");
+ applyLang();
+})();
+</script>
+</body>
+</html>
