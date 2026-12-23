@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>مختبر تقييم نماذج اللغة والبرومبتات | LLM Prompt Evaluation Lab</title>
-<meta name="description" content="Evaluate LLM prompts and model outputs locally with real metrics: Exact Match, token F1, ROUGE, BLEU, Levenshtein, latency and cost estimates. By Programmer Mortada.">
+<meta name="description" content="Evaluate LLM prompts and model outputs locally with real metrics: Exact Match, token F1, ROUGE, BLEU, Levenshtein, latency and cost estimates. By Developer Mortada.">
 <style>
 :root{--bg:#070b1a;--glass:rgba(255,255,255,.06);--glass2:rgba(255,255,255,.1);--line:rgba(255,255,255,.14);--txt:#eef2ff;--mut:#a7b0d0;--a:#22d3ee;--b:#f472b6;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--vio:#a78bfa;--r:18px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
@@ -516,7 +516,7 @@ const T={
 ar:{dir:"rtl",title:"مختبر تقييم نماذج اللغة والبرومبتات",
 subtitle:"قارن مخرجات نموذجين أو برومبتين (A مقابل B) على حالاتك الحقيقية بمقاييس محسوبة فعلياً في متصفحك: Exact Match وF1 وROUGE وBLEU (≤4) وتشابه Levenshtein وزمن الاستجابة وبوابة انحدار وتقدير كلفة. لا خادم ولا مفاتيح لحالاتك — تبقى على جهازك (الاستثناء الوحيد: أسئلة صابونة العامة تُرسل لموقع صابونة عند طلبها).",
 skipLink:"تخطَّ إلى لوحة التحكم",
-credit:"المبرمج مرتضى / Programmer Mortada",contact:"تواصل",
+credit:"المطور مرتضى / Developer Mortada",contact:"تواصل",
 privacy:"كل الحسابات محلية في متصفحك؛ لا تُرسل حالاتك إلى أي خادم (أسئلة صابونة العامة فقط تُرسل عند طلبها).",
 dashTitle:"لوحة التحكم — مؤشرات حية من حالاتك",
 dashHint:"كل رقم هنا محسوب الآن من الحالات الكاملة في الأسفل ويتحدث مع كل تعديل. A بالأزرق السماوي وB بالوردي. الفائز يُحسب من F1 لكل حالة، ونسبة النجاح هي حصة الحالات الكاملة التي F1 فيها ≥ العتبة. الحالات الناقصة (مرجع فارغ/ترقيم فقط) مستبعدة من كل المتوسطات والانتصارات والبوابة.",
@@ -612,7 +612,7 @@ sampleNote:"عيّنة اصطناعية"},
 en:{dir:"ltr",title:"LLM Prompt Evaluation Lab",
 subtitle:"Compare two models or prompts (A vs B) on your real cases with metrics computed live in your browser: Exact Match, token F1, ROUGE, BLEU (≤4), Levenshtein similarity, latency, a regression gate and cost estimates. No server and no keys for your cases — they stay on your device (the only exception: Sabouna general questions are sent to the Sabouna site when you ask them).",
 skipLink:"Skip to dashboard",
-credit:"Programmer Mortada / المبرمج مرتضى",contact:"Contact",
+credit:"Developer Mortada / المطور مرتضى",contact:"Contact",
 privacy:"All computation is local in your browser; your cases are never sent to a server (only Sabouna general questions are sent, when you ask them).",
 dashTitle:"Dashboard — live indicators from your cases",
 dashHint:"Every number is computed now from the complete cases below and updates on every edit. A is cyan, B is pink. Case winner is by F1; pass rate is the share of complete cases with F1 ≥ threshold. Incomplete cases (empty/punctuation-only reference) are excluded from all averages, wins and the gate.",
@@ -1264,8 +1264,8 @@ function localAnswer(q){
   return ar?"أضف حالات (مدخل، متوقع، مخرج A، مخرج B) أو استورد CSV بترويسات input,expected,output_a,output_b,latency_a,latency_b — الاستيراد يستبدل الحالات الحالية. راقب لوحة التحكم والبوابة، ثم صدّر النتائج CSV/JSON. حالاتك تبقى على جهازك."
    :"Add cases (input, expected, output A, output B) or import CSV with headers input,expected,output_a,output_b,latency_a,latency_b — import replaces the current cases. Watch the dashboard and gate, then export results CSV/JSON. Your cases stay on your device.";
  if(/شنو هذا المشروع|ما هذا المشروع|what is this (project|lab|tool)|what does this (project|lab|tool) do/.test(low))
-  return ar?`هذا مختبر تقييم نماذج اللغة والبرومبتات من المبرمج مرتضى: يقارن نسختين A/B على حالاتك بمقاييس حقيقية محسوبة محلياً (F1، ROUGE، BLEU (≤4)، Exact، Levenshtein)، مع بوابة انحدار ومختبر قوالب ومقدّر كلفة تقريبي. عندك الآن ${agg.n} حالة (${agg.complete} كاملة).${src}`
-   :`This is Programmer Mortada's LLM Prompt Evaluation Lab: it compares variants A/B on your cases with real locally-computed metrics (F1, ROUGE, BLEU (≤4), Exact, Levenshtein), plus a regression gate, template tester and approximate cost estimator. You currently have ${agg.n} case(s) (${agg.complete} complete).${src}`;
+  return ar?`هذا مختبر تقييم نماذج اللغة والبرومبتات من المطور مرتضى: يقارن نسختين A/B على حالاتك بمقاييس حقيقية محسوبة محلياً (F1، ROUGE، BLEU (≤4)، Exact، Levenshtein)، مع بوابة انحدار ومختبر قوالب ومقدّر كلفة تقريبي. عندك الآن ${agg.n} حالة (${agg.complete} كاملة).${src}`
+   :`This is Developer Mortada's LLM Prompt Evaluation Lab: it compares variants A/B on your cases with real locally-computed metrics (F1, ROUGE, BLEU (≤4), Exact, Levenshtein), plus a regression gate, template tester and approximate cost estimator. You currently have ${agg.n} case(s) (${agg.complete} complete).${src}`;
  if(/كم حالة|عدد الحالات|how many cases/.test(low))
   return ar?`عندك ${agg.n} حالة (${agg.complete} كاملة، ${agg.incomplete} ناقصة مستبعدة).${src}`
    :`You have ${agg.n} case(s) (${agg.complete} complete, ${agg.incomplete} incomplete excluded).${src}`;

@@ -1,6 +1,6 @@
 # مختبر تقييم نماذج اللغة والبرومبتات | LLM Prompt Evaluation Lab
 
-**المبرمج مرتضى / Programmer Mortada**
+**المطور مرتضى / Developer Mortada**
 
 - ▶️ المعاينة الحية / Live preview: https://murtaza-omr.github.io/llm-prompt-evaluation-lab/
 - 📦 المستودع / Repository: https://github.com/Murtaza-omr/llm-prompt-evaluation-lab
@@ -46,7 +46,7 @@
 - إنستغرام: [@hd34](https://instagram.com/hd34)
 - هاتف: [+17633422732](tel:+17633422732) · [+447576061496](tel:+447576061496)
 
-**المبرمج مرتضى / Programmer Mortada**
+**المطور مرتضى / Developer Mortada**
 
 ---
 
@@ -89,4 +89,4 @@ A real evaluation lab for prompts and LLM outputs: compare two variants (A vs B 
 - Instagram: [@hd34](https://instagram.com/hd34)
 - Phone: [+17633422732](tel:+17633422732) · [+447576061496](tel:+447576061496)
 
-**Programmer Mortada / المبرمج مرتضى**
+**Developer Mortada / المطور مرتضى**
